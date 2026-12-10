@@ -1,0 +1,148 @@
+<div align="center">
+
+# ⚡ LivreWatt
+
+**Da migração para o mercado livre de energia até a fatura.**
+
+![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4?logo=dotnet&logoColor=white)
+![Status](https://img.shields.io/badge/status-em%20constru%C3%A7%C3%A3o-orange)
+![Último commit](https://img.shields.io/github/last-commit/victorudrigues/livrewatt)
+
+[Problema](#-o-problema) · [Arquitetura](#-arquitetura) · [Decisões](#-decisões-e-trade-offs) · [Como compilar](#-como-compilar) · [Roadmap](#-roadmap)
+
+</div>
+
+> Projeto de estudos com nomes e dados fictícios. Hoje existe a estrutura inicial: o que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
+
+## 🎯 O problema
+
+A partir de **25/11/2027**, comércios e indústrias em baixa tensão poderão escolher o fornecedor de energia, e os demais consumidores a partir de **25/11/2028** (Decreto 13.097/2026). O comercializador varejista passa a lidar com muito mais consumidores, medições e faturas.
+
+| Dor do negócio | Resposta do sistema |
+|---|---|
+| A migração exige aviso de pelo menos 90 dias à distribuidora | Regra no domínio e acompanhamento do pedido |
+| Cada unidade consumidora tem um único varejista | Um contrato vigente por unidade |
+| Muitas medições, às vezes repetidas | Importação por fila, sem duplicar |
+| O consumo difere do volume contratado | Apuração mensal, com a diferença valorada ao PLD |
+| Falta visão da carteira | Painéis de consumo e exposição |
+
+**Fora da primeira versão:** integração real com a CCEE (haverá um simulador), encargos, impostos e suprimento de última instância. A apuração simplifica as regras de mercado.
+
+## 🏗 Arquitetura
+
+```mermaid
+flowchart TD
+    web["Front Angular"] --> gateway["API Gateway (YARP)"]
+    web -. login .-> entra["Microsoft Entra ID"]
+
+    subgraph escrita["Serviços de negócio"]
+        onboarding["Onboarding<br/>migração e contratos"]
+        metering["Metering<br/>medições"]
+        invoicing["Invoicing<br/>apuração e fatura"]
+    end
+
+    gateway -->|operações| escrita
+    gateway -->|painéis| insights["Insights<br/>painéis"]
+
+    escrita --> sql[("SQL Server<br/>um banco por serviço")]
+    escrita <-->|eventos| rabbit[("RabbitMQ")]
+    rabbit -->|eventos| insights
+    insights --> mongo[("MongoDB<br/>modelos de leitura")]
+```
+
+### Fluxo principal: pedido de migração
+
+```mermaid
+sequenceDiagram
+    actor U as Usuário
+    participant G as API Gateway
+    participant O as Onboarding
+    participant DB as SQL Server
+    participant MQ as RabbitMQ
+    participant C as Consumidores
+
+    U->>G: POST pedido de migração
+    G->>O: encaminha
+    O->>O: valida os 90 dias de antecedência
+    alt prazo insuficiente
+        O-->>U: 422 com o motivo
+    else pedido válido
+        O->>DB: grava pedido e evento na mesma transação
+        O-->>U: 202 Accepted
+        O->>MQ: Outbox publica MigrationRequested
+        MQ->>C: entrega (pelo menos uma vez)
+        C->>C: descarta o que já processou
+    end
+```
+
+## 🧠 Decisões e trade-offs
+
+Toda escolha cobra um preço. Estas são as principais:
+
+| Decisão | O que se ganha | O que custa |
+|---|---|---|
+| Serviços separados, cada um com seu banco | Evolução e falhas isoladas | Consistência eventual e mais infraestrutura |
+| CQRS com MongoDB nos relatórios | Leituras prontas para a tela | Painel pode ficar alguns instantes atrasado |
+| Outbox | Evento não se perde se a fila cair | Entrega repetida é possível, então o consumidor precisa ser idempotente |
+| Vertical slice | Cada caso de uso fica em um lugar só | Alguma repetição entre fatias |
+| Repository por agregado, na escrita | Aplicação e domínio não dependem do EF Core | Mais interfaces e classes |
+| Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
+| Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+
+> Para o volume deste projeto, um monólito modular bastaria. A divisão em serviços é proposital, para exercitar mensageria, consistência eventual e observabilidade.
+
+## 🧰 Stack
+
+| Camada | Tecnologias |
+|---|---|
+| Back-end | .NET 10, ASP.NET Core, YARP, EF Core, Rebus |
+| Dados e mensageria | SQL Server, MongoDB, RabbitMQ |
+| Front-end | Angular |
+| Segurança | Microsoft Entra ID |
+| Qualidade e operação | xUnit, Testcontainers, OpenTelemetry, Docker, GitHub Actions |
+
+## 📂 Organização
+
+<details>
+<summary>Ver a estrutura de pastas</summary>
+
+```
+livrewatt/
+├── api-gateway/        porta de entrada do front
+├── building-blocks/    mensageria compartilhada
+├── onboarding/         migração de consumidores
+│   └── src/
+│       ├── LivreWatt.Onboarding.Api                  entrada HTTP
+│       ├── LivreWatt.Onboarding.Application          casos de uso
+│       ├── LivreWatt.Onboarding.Domain               regras de negócio
+│       ├── LivreWatt.Onboarding.Infra.Data           persistência
+│       └── LivreWatt.Onboarding.IntegrationEvents    contratos públicos
+└── global.json         fixa o SDK do .NET 10
+```
+
+As pastas `metering/`, `invoicing/`, `insights/` e `web/` entram nas próximas fases.
+
+</details>
+
+## 🚀 Como compilar
+
+Requer o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), versão 10.0.400 ou mais nova.
+
+```bash
+git clone https://github.com/victorudrigues/livrewatt.git
+cd livrewatt
+dotnet build api-gateway
+dotnet build building-blocks
+dotnet build onboarding
+```
+
+## 🗺 Roadmap
+
+| Fase | Entrega | Status |
+|---|---|---|
+| 1. Fundação | Estrutura, Docker Compose, CI, gateway e mensageria | 🚧 em andamento |
+| 2. Consumidores | Migração, contratos e primeira tela | ⏳ |
+| 3. Medição | Simulador e importação idempotente | ⏳ |
+| 4. Faturamento | Apuração e fatura mensal | ⏳ |
+| 5. Relatórios | Projeções no MongoDB e painel | ⏳ |
+| 6. Acabamento | Login, rastreamento e Dockerfiles | ⏳ |
