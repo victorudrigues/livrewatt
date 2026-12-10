@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LivreWatt.Onboarding.Api/LivreWatt.Onboarding.Api.csproj" />
+    <Project Path="src/LivreWatt.Onboarding.Application/LivreWatt.Onboarding.Application.csproj" />
+    <Project Path="src/LivreWatt.Onboarding.Domain/LivreWatt.Onboarding.Domain.csproj" />
+    <Project Path="src/LivreWatt.Onboarding.Infra.Data/LivreWatt.Onboarding.Infra.Data.csproj" />
+    <Project Path="src/LivreWatt.Onboarding.IntegrationEvents/LivreWatt.Onboarding.IntegrationEvents.csproj" />
+  </Folder>
+  <Project Path="../building-blocks/src/LivreWatt.BuildingBlocks.Messaging/LivreWatt.BuildingBlocks.Messaging.csproj" />
+</Solution>
