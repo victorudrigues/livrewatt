@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Compila e testa cada solucao
+        run: |
+          for s in */*.slnx; do
+            dotnet build "$s" -c Release
+            dotnet test "$s" -c Release --no-build
+          done

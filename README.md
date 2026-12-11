@@ -5,6 +5,7 @@
 **Da migração para o mercado livre de energia até a fatura.**
 
 ![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4?logo=dotnet&logoColor=white)
+[![CI](https://github.com/victorudrigues/livrewatt/actions/workflows/ci.yml/badge.svg)](https://github.com/victorudrigues/livrewatt/actions/workflows/ci.yml)
 ![Status](https://img.shields.io/badge/status-em%20constru%C3%A7%C3%A3o-orange)
 ![Último commit](https://img.shields.io/github/last-commit/victorudrigues/livrewatt)
 
@@ -12,7 +13,7 @@
 
 </div>
 
-> Projeto de estudos com nomes e dados fictícios. Hoje existe a estrutura inicial: o que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
+> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local e a integração contínua. O que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
 
 ## 🎯 O problema
 
@@ -108,6 +109,7 @@ Toda escolha cobra um preço. Estas são as principais:
 
 ```
 livrewatt/
+├── .github/workflows/  integração contínua
 ├── api-gateway/        porta de entrada do front
 ├── building-blocks/    mensageria compartilhada
 ├── onboarding/         migração de consumidores
@@ -117,6 +119,7 @@ livrewatt/
 │       ├── LivreWatt.Onboarding.Domain               regras de negócio
 │       ├── LivreWatt.Onboarding.Infra.Data           persistência
 │       └── LivreWatt.Onboarding.IntegrationEvents    contratos públicos
+├── docker-compose.yml  infraestrutura local
 └── global.json         fixa o SDK do .NET 10
 ```
 
@@ -126,14 +129,20 @@ As pastas `metering/`, `invoicing/`, `insights/` e `web/` entram nas próximas f
 
 ## 🚀 Como compilar
 
-Requer o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), versão 10.0.400 ou mais nova.
+Requer o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), versão 10.0.400 ou mais nova, e o Docker para a infraestrutura.
 
 ```bash
 git clone https://github.com/victorudrigues/livrewatt.git
 cd livrewatt
+
+# compilar
 dotnet build api-gateway
 dotnet build building-blocks
 dotnet build onboarding
+
+# subir RabbitMQ, SQL Server e MongoDB
+cp .env.example .env        # no cmd do Windows: copy .env.example .env
+docker compose up -d
 ```
 
 ## 🗺 Roadmap
