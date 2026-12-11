@@ -2,13 +2,11 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\LivreWatt.Onboarding.Domain\LivreWatt.Onboarding.Domain.csproj" />
-		<ProjectReference Include="..\LivreWatt.Onboarding.Infra.Data\LivreWatt.Onboarding.Infra.Data.csproj" />
 		<ProjectReference Include="..\LivreWatt.Onboarding.IntegrationEvents\LivreWatt.Onboarding.IntegrationEvents.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Rebus" Version="8.11.0" />
-		<PackageReference Include="Rebus.SqlServer" Version="8.4.2" />
 	</ItemGroup>
 
 	<PropertyGroup>

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LivreWatt.Onboarding.Application\LivreWatt.Onboarding.Application.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\src\LivreWatt.BuildingBlocks.Messaging\LivreWatt.BuildingBlocks.Messaging.csproj" />
+    <ProjectReference Include="..\LivreWatt.Onboarding.Infra.Data\LivreWatt.Onboarding.Infra.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>
