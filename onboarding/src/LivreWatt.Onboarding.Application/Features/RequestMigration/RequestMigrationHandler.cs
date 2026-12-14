@@ -1,11 +1,14 @@
 using LivreWatt.Onboarding.Domain;
 using LivreWatt.Onboarding.Domain.Request;
+using LivreWatt.Onboarding.IntegrationEvents;
+using Rebus.Bus;
 
 namespace LivreWatt.Onboarding.Application.Features.RequestMigration;
 
 public sealed class RequestMigrationHandler(
     IMigrationRequestRepository repository,
     IUnitOfWork unitOfWork,
+    IBus bus,
     TimeProvider clock)
 {
     public async Task<Guid> Handle(RequestMigrationCommand command, CancellationToken ct = default)
@@ -16,8 +19,13 @@ public sealed class RequestMigrationHandler(
         if (await repository.ExistsForUnitAsync(request.ConsumerUnitCode, ct))
             throw new DomainException("Já existe um pedido de migração para esta unidade consumidora.");
 
-        repository.Add(request);
-        await unitOfWork.SaveChangesAsync(ct);
+        // O pedido e o evento são gravados juntos: ou os dois existem, ou nenhum.
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            repository.Add(request);
+            await bus.Publish(new MigrationRequested(
+                request.Id, request.ConsumerUnitCode, request.MigrationDate));
+        }, ct);
 
         return request.Id;
     }

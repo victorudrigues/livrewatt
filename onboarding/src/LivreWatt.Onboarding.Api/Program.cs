@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Messaging;
 using LivreWatt.Onboarding.Api;
 using LivreWatt.Onboarding.Api.Features.RequestMigration;
 using LivreWatt.Onboarding.Application.Features.RequestMigration;
@@ -8,6 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfraData(
     builder.Configuration.GetConnectionString("Sql")
         ?? throw new InvalidOperationException("ConnectionStrings:Sql não configurado."));
+
+builder.Services.AddMessaging(builder.Configuration);
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<RequestMigrationHandler>();
