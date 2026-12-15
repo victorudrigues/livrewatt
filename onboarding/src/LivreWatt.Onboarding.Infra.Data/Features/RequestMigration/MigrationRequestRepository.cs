@@ -1,7 +1,9 @@
-using LivreWatt.Onboarding.Domain.Request;
+using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
+using LivreWatt.Onboarding.Infra.Data.Context;
+using LivreWatt.Onboarding.Infra.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
 
-namespace LivreWatt.Onboarding.Infra.Data;
+namespace LivreWatt.Onboarding.Infra.Data.Features.RequestMigration;
 
 public sealed class MigrationRequestRepository(OnboardingDbContext db)
     : Repository<MigrationRequest>(db), IMigrationRequestRepository

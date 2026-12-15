@@ -1,11 +1,11 @@
-using LivreWatt.Onboarding.Domain;
+using LivreWatt.Onboarding.Domain.UnitOfWork;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Rebus.Config.Outbox;
 using Rebus.Transport;
 
-namespace LivreWatt.Onboarding.Infra.Data;
+namespace LivreWatt.Onboarding.Infra.Data.Context;
 
 public sealed class UnitOfWork(OnboardingDbContext db) : IUnitOfWork
 {

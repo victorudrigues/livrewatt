@@ -1,7 +1,7 @@
 using LivreWatt.Onboarding.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace LivreWatt.Onboarding.Infra.Data;
+namespace LivreWatt.Onboarding.Infra.Data.Repositories;
 
 public abstract class Repository<T>(DbContext db) : IRepository<T> where T : class
 {

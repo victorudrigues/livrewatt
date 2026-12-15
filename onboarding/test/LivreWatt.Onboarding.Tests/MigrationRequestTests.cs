@@ -1,5 +1,5 @@
-﻿using LivreWatt.Onboarding.Domain;
-using LivreWatt.Onboarding.Domain.Request;
+﻿using LivreWatt.Onboarding.Domain.Exceptions;
+using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 using System;
 using System.Collections.Generic;
 using System.Text;

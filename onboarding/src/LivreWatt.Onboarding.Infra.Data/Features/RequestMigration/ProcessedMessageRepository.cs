@@ -1,7 +1,8 @@
 using LivreWatt.Onboarding.Domain;
+using LivreWatt.Onboarding.Infra.Data.Context;
 using Microsoft.EntityFrameworkCore;
 
-namespace LivreWatt.Onboarding.Infra.Data;
+namespace LivreWatt.Onboarding.Infra.Data.Features.RequestMigration;
 
 public sealed class ProcessedMessageRepository(OnboardingDbContext db) : IProcessedMessageRepository
 {

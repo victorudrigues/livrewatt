@@ -1,4 +1,4 @@
-namespace LivreWatt.Onboarding.Domain;
+namespace LivreWatt.Onboarding.Domain.UnitOfWork;
 
 public interface IUnitOfWork
 {

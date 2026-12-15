@@ -1,4 +1,4 @@
-using LivreWatt.Onboarding.Domain;
+using LivreWatt.Onboarding.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace LivreWatt.Onboarding.Api;

@@ -1,5 +1,6 @@
-using LivreWatt.Onboarding.Domain;
-using LivreWatt.Onboarding.Domain.Request;
+using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
+using LivreWatt.Onboarding.Domain.Exceptions;
+using LivreWatt.Onboarding.Domain.UnitOfWork;
 using LivreWatt.Onboarding.IntegrationEvents;
 using Rebus.Bus;
 

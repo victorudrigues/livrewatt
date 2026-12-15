@@ -1,4 +1,4 @@
-namespace LivreWatt.Onboarding.Domain.Request;
+namespace LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 
 public interface IMigrationRequestRepository : IRepository<MigrationRequest>
 {
