@@ -42,6 +42,19 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
 
                     b.ToTable("MigrationRequests");
                 });
+
+            modelBuilder.Entity("LivreWatt.Onboarding.Infra.Data.ProcessedMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProcessedMessages");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -11,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddDbContext<OnboardingDbContext>(o => o.UseSqlServer(connectionString));
         services.AddScoped<IMigrationRequestRepository, MigrationRequestRepository>();
+        services.AddScoped<IProcessedMessageRepository, ProcessedMessageRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }

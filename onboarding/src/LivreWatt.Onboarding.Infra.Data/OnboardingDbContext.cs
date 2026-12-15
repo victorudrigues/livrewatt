@@ -7,6 +7,7 @@ public sealed class OnboardingDbContext(DbContextOptions<OnboardingDbContext> op
     : DbContext(options)
 {
     public DbSet<MigrationRequest> MigrationRequests => Set<MigrationRequest>();
+    public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -17,6 +18,12 @@ public sealed class OnboardingDbContext(DbContextOptions<OnboardingDbContext> op
             e.Property(x => x.ConsumerUnitCode).HasMaxLength(40).IsRequired();
             e.Property(x => x.MigrationDate);
             e.HasIndex(x => x.ConsumerUnitCode).IsUnique();
+        });
+
+        model.Entity<ProcessedMessage>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
         });
     }
 }
