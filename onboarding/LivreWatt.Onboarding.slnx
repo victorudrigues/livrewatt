@@ -7,6 +7,7 @@
     <Project Path="src/LivreWatt.Onboarding.IntegrationEvents/LivreWatt.Onboarding.IntegrationEvents.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/LivreWatt.Onboarding.IntegrationTests/LivreWatt.Onboarding.IntegrationTests.csproj" />
     <Project Path="test/LivreWatt.Onboarding.Tests/LivreWatt.Onboarding.Tests.csproj" />
   </Folder>
   <Project Path="../building-blocks/src/LivreWatt.BuildingBlocks.Messaging/LivreWatt.BuildingBlocks.Messaging.csproj" />

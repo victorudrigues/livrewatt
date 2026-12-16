@@ -13,7 +13,7 @@
 
 </div>
 
-> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local, a integração contínua, o gateway, a mensageria e o primeiro caso de uso do Onboarding: o pedido de migração, com a regra dos 90 dias, persistência e evento publicado por Outbox. O restante do que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
+> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local, a integração contínua, o gateway, a mensageria e o primeiro caso de uso do Onboarding: o pedido de migração, com a regra dos 90 dias, persistência, evento publicado por Outbox, consumidor idempotente e testes de integração com containers. O restante do que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
 
 ## 🎯 O problema
 
@@ -135,7 +135,9 @@ livrewatt/
 │   │   │   ├── Features/RequestMigration             repositórios da feature
 │   │   │   └── Migrations
 │   │   └── LivreWatt.Onboarding.IntegrationEvents    contratos públicos (eventos)
-│   └── test/LivreWatt.Onboarding.Tests               testes do domínio
+│   └── test
+│       ├── LivreWatt.Onboarding.Tests              testes unitários do domínio
+│       └── LivreWatt.Onboarding.IntegrationTests   fluxo completo com SQL Server e RabbitMQ em containers
 ├── docker-compose.yml  infraestrutura local
 └── global.json         fixa o SDK do .NET 10
 ```
@@ -159,7 +161,10 @@ dotnet build api-gateway
 dotnet build building-blocks
 dotnet build onboarding
 
-# testes
+# testes unitários (rápidos, sem Docker)
+dotnet test onboarding/test/LivreWatt.Onboarding.Tests
+
+# todos os testes, incluindo os de integração (precisam do Docker rodando)
 dotnet test onboarding
 
 # subir RabbitMQ, SQL Server e MongoDB

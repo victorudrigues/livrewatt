@@ -17,3 +17,6 @@ app.MapGet("/", () => "Hello World!");
 app.MapRequestMigration();
 
 app.Run();
+
+// Expõe o Program para os testes de integração subirem a API (WebApplicationFactory).
+public partial class Program;
