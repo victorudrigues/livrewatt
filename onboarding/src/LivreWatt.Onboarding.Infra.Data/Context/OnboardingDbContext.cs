@@ -1,4 +1,4 @@
-using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
+using LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 using LivreWatt.Onboarding.Infra.Data.Inbox;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +11,7 @@ public sealed class OnboardingDbContext(DbContextOptions<OnboardingDbContext> op
     : DbContext(options)
 {
     public DbSet<MigrationRequest> MigrationRequests => Set<MigrationRequest>();
-    public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<CommercialAgreement> CommercialAgreements => Set<CommercialAgreement>();
     public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
 
     protected override void OnModelCreating(ModelBuilder model)

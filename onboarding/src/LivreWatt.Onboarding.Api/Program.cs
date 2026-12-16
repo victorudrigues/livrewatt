@@ -3,7 +3,7 @@ using LivreWatt.Onboarding.Api.Extensions;
 using LivreWatt.Onboarding.Api.Features.ActivateMigration;
 using LivreWatt.Onboarding.Api.Features.CancelMigration;
 using LivreWatt.Onboarding.Api.Features.GetMigrationRequest;
-using LivreWatt.Onboarding.Api.Features.RegisterContract;
+using LivreWatt.Onboarding.Api.Features.RegisterCommercialAgreement;
 using LivreWatt.Onboarding.Api.Features.RejectMigration;
 using LivreWatt.Onboarding.Api.Features.RequestMigration;
 using LivreWatt.Onboarding.Api.Features.SignMigrationContract;
@@ -26,7 +26,7 @@ app.UseExceptionHandler();
 
 app.MapGet("/", () => "Hello World!");
 app.MapRequestMigration();
-app.MapRegisterContract();
+app.MapRegisterCommercialAgreement();
 app.MapGetMigrationRequest();
 app.MapValidateMigration();
 app.MapSignMigrationContract();

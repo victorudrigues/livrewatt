@@ -1,26 +1,26 @@
 using LivreWatt.Onboarding.Application.Abstractions;
-using LivreWatt.Onboarding.Application.Features.RegisterContract;
+using LivreWatt.Onboarding.Application.Features.RegisterCommercialAgreement;
 
-namespace LivreWatt.Onboarding.Api.Features.RegisterContract;
+namespace LivreWatt.Onboarding.Api.Features.RegisterCommercialAgreement;
 
-public sealed record RegisterContractBody(
+public sealed record RegisterCommercialAgreementBody(
     string ConsumerUnitCode,
     DateOnly StartDate,
     DateOnly EndDate,
     decimal ContractedAverageMw,
     decimal PricePerMwh);
 
-public static class RegisterContractEndpoint
+public static class RegisterCommercialAgreementEndpoint
 {
-    public static IEndpointRouteBuilder MapRegisterContract(this IEndpointRouteBuilder app)
+    public static IEndpointRouteBuilder MapRegisterCommercialAgreement(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/contracts", async (
-            RegisterContractBody body,
-            ICommandHandler<RegisterContractCommand, Guid> handler,
+        app.MapPost("/commercial-agreements", async (
+            RegisterCommercialAgreementBody body,
+            ICommandHandler<RegisterCommercialAgreementCommand, Guid> handler,
             CancellationToken ct) =>
         {
             var id = await handler.Handle(
-                new RegisterContractCommand(
+                new RegisterCommercialAgreementCommand(
                     body.ConsumerUnitCode,
                     body.StartDate,
                     body.EndDate,

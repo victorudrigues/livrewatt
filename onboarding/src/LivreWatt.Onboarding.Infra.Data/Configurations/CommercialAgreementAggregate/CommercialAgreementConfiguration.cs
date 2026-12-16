@@ -1,14 +1,14 @@
-using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
+using LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace LivreWatt.Onboarding.Infra.Data.Configurations.ContractAggregate;
+namespace LivreWatt.Onboarding.Infra.Data.Configurations.CommercialAgreementAggregate;
 
-public sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
+public sealed class CommercialAgreementConfiguration : IEntityTypeConfiguration<CommercialAgreement>
 {
-    public void Configure(EntityTypeBuilder<Contract> builder)
+    public void Configure(EntityTypeBuilder<CommercialAgreement> builder)
     {
-        builder.ToTable("Contracts");
+        builder.ToTable("CommercialAgreements");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
@@ -19,7 +19,7 @@ public sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder.Property(x => x.ContractedAverageMw).HasPrecision(18, 6);
         builder.Property(x => x.PricePerMwh).HasPrecision(18, 2);
 
-        // Não é único: o mesmo código pode ter vários contratos em períodos diferentes.
+        // Não é único: o mesmo código pode ter vários acordos comerciais em períodos diferentes.
         // Serve à consulta de sobreposição, que filtra por unidade e por período.
         builder.HasIndex(x => new { x.ConsumerUnitCode, x.StartDate, x.EndDate });
     }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LivreWatt.Onboarding.IntegrationTests;
 
 [Collection(OnboardingCollection.Name)]
-public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
+public sealed class RegisterCommercialAgreementFlowTests(OnboardingApiFixture api)
 {
     private sealed record CreatedBody(Guid Id);
 
@@ -13,7 +13,7 @@ public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
     private static string NewUnitCode() => $"UC-{Guid.NewGuid():N}"[..20];
 
     private Task<HttpResponseMessage> PostAsync(string unitCode, DateOnly start, DateOnly end)
-        => api.Client.PostAsJsonAsync("/contracts", new
+        => api.Client.PostAsJsonAsync("/commercial-agreements", new
         {
             consumerUnitCode = unitCode,
             startDate = start,
@@ -23,10 +23,10 @@ public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
         });
 
     private Task<int> CountAsync(string unitCode)
-        => api.QueryAsync(db => db.Contracts.CountAsync(x => x.ConsumerUnitCode == unitCode));
+        => api.QueryAsync(db => db.CommercialAgreements.CountAsync(x => x.ConsumerUnitCode == unitCode));
 
     [Fact]
-    public async Task Contrato_valido_e_gravado()
+    public async Task Acordo_comercial_valido_e_gravado()
     {
         var code = NewUnitCode();
 
@@ -35,14 +35,14 @@ public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var id = (await response.Content.ReadFromJsonAsync<CreatedBody>())!.Id;
 
-        var saved = await api.QueryAsync(db => db.Contracts.SingleAsync(x => x.Id == id));
+        var saved = await api.QueryAsync(db => db.CommercialAgreements.SingleAsync(x => x.Id == id));
         Assert.Equal(code, saved.ConsumerUnitCode);
         Assert.Equal(1.5m, saved.ContractedAverageMw);
         Assert.Equal(250m, saved.PricePerMwh);
     }
 
     [Fact]
-    public async Task Periodo_que_se_sobrepoe_a_outro_contrato_da_unidade_e_recusado()
+    public async Task Periodo_que_se_sobrepoe_a_outro_acordo_da_unidade_e_recusado()
     {
         var code = NewUnitCode();
         Assert.Equal(HttpStatusCode.Created,
@@ -55,7 +55,7 @@ public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
     }
 
     [Fact]
-    public async Task Contrato_que_comeca_no_dia_em_que_o_outro_termina_tambem_conflita()
+    public async Task Acordo_que_comeca_no_dia_em_que_o_outro_termina_tambem_conflita()
     {
         var code = NewUnitCode();
         Assert.Equal(HttpStatusCode.Created,
@@ -68,7 +68,7 @@ public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
     }
 
     [Fact]
-    public async Task Contrato_que_comeca_no_dia_seguinte_ao_fim_do_outro_e_aceito()
+    public async Task Acordo_que_comeca_no_dia_seguinte_ao_fim_do_outro_e_aceito()
     {
         var code = NewUnitCode();
         Assert.Equal(HttpStatusCode.Created,
@@ -81,7 +81,7 @@ public sealed class RegisterContractFlowTests(OnboardingApiFixture api)
     }
 
     [Fact]
-    public async Task Unidades_diferentes_podem_ter_contratos_no_mesmo_periodo()
+    public async Task Unidades_diferentes_podem_ter_acordos_no_mesmo_periodo()
     {
         var first = await PostAsync(NewUnitCode(), new DateOnly(2027, 1, 1), new DateOnly(2027, 12, 31));
         var second = await PostAsync(NewUnitCode(), new DateOnly(2027, 1, 1), new DateOnly(2027, 12, 31));

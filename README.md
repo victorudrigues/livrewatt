@@ -13,7 +13,7 @@
 
 </div>
 
-> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local, a integração contínua, o gateway, a mensageria e o primeiro caso de uso do Onboarding: o pedido de migração, com a regra dos 90 dias, persistência, evento publicado por Outbox, consumidor idempotente e testes de integração com containers, além do registro de contratos, com um contrato vigente por unidade. O restante do que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
+> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local, a integração contínua, o gateway, a mensageria e o primeiro caso de uso do Onboarding: o pedido de migração, com a regra dos 90 dias, persistência, evento publicado por Outbox, consumidor idempotente e testes de integração com containers, além do registro de acordos comerciais, com um acordo vigente por unidade. O restante do que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
 
 ## 🎯 O problema
 
@@ -22,7 +22,7 @@ A partir de **25/11/2027**, comércios e indústrias em baixa tensão poderão e
 | Dor do negócio | Resposta do sistema |
 |---|---|
 | A migração exige aviso de pelo menos 90 dias à distribuidora | Regra no domínio e acompanhamento do pedido |
-| Cada unidade consumidora tem um único varejista | Um contrato vigente por unidade |
+| Cada unidade consumidora tem um único varejista | Um acordo comercial vigente por unidade |
 | Muitas medições, às vezes repetidas | Importação por fila, sem duplicar |
 | O consumo difere do volume contratado | Apuração mensal, com a diferença valorada ao PLD |
 | Falta visão da carteira | Painéis de consumo e exposição |
@@ -37,7 +37,7 @@ flowchart TD
     web -. login .-> entra["Microsoft Entra ID"]
 
     subgraph escrita["Serviços de negócio"]
-        onboarding["Onboarding<br/>migração e contratos"]
+        onboarding["Onboarding<br/>migração e acordos comerciais"]
         metering["Metering<br/>medições"]
         invoicing["Invoicing<br/>apuração e fatura"]
     end
@@ -198,8 +198,8 @@ curl -i -X POST http://localhost:5000/onboarding/migrations \
   -H "Content-Type: application/json" \
   -d '{"consumerUnitCode":"UC-001","migrationDate":"2027-06-30"}'
 
-# registrar o contrato da unidade (volume em MW médio, preço em R$/MWh)
-curl -i -X POST http://localhost:5000/onboarding/contracts \
+# registrar o acordo comercial da unidade (volume em MW médio, preço em R$/MWh)
+curl -i -X POST http://localhost:5000/onboarding/commercial-agreements \
   -H "Content-Type: application/json" \
   -d '{"consumerUnitCode":"UC-001","startDate":"2027-07-01","endDate":"2028-06-30","contractedAverageMw":1.5,"pricePerMwh":250}'
 ```
@@ -211,7 +211,7 @@ A resposta é `201 Created` com o id do pedido. Com menos de 90 dias de anteced�
 | Fase | Entrega | Status |
 |---|---|---|
 | 1. Fundação | Estrutura, Docker Compose, CI, gateway e mensageria | ✅ concluída |
-| 2. Consumidores | Migração, contratos e primeira tela | 🚧 em andamento (pedido de migração e contrato prontos) |
+| 2. Consumidores | Migração, acordos comerciais e primeira tela | 🚧 em andamento (pedido de migração e acordo comercial prontos) |
 | 3. Medição | Simulador e importação idempotente | ⏳ |
 | 4. Faturamento | Apuração e fatura mensal | ⏳ |
 | 5. Relatórios | Projeções no MongoDB e painel | ⏳ |

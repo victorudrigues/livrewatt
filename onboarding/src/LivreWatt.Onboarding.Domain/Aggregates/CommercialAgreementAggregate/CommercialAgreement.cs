@@ -1,11 +1,13 @@
 using LivreWatt.Onboarding.Domain.Exceptions;
 
-namespace LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
+namespace LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
 
-// Contrato de fornecimento de energia de uma unidade consumidora.
+// Acordo comercial de fornecimento de energia de uma unidade consumidora: as condições
+// livremente pactuadas com o cliente (período, volume e preço). Não é o CCV, o instrumento
+// de representação assinado na CCEE, que é tratado pelo pedido de migração.
 // O volume é em MW médio, a unidade usada no mercado livre: multiplicado pelas horas
 // do período dá a energia contratada, base da apuração de consumo mais adiante.
-public sealed class Contract
+public sealed class CommercialAgreement
 {
     public Guid Id { get; private set; }
     public string ConsumerUnitCode { get; private set; }
@@ -14,7 +16,7 @@ public sealed class Contract
     public decimal ContractedAverageMw { get; private set; }
     public decimal PricePerMwh { get; private set; }
 
-    private Contract(
+    private CommercialAgreement(
         Guid id,
         string consumerUnitCode,
         DateOnly startDate,
@@ -30,9 +32,9 @@ public sealed class Contract
         PricePerMwh = pricePerMwh;
     }
 
-    // Regras que dependem só dos dados do próprio contrato. A regra que olha os outros
-    // contratos da unidade (um vigente por vez) precisa do banco e fica no caso de uso.
-    public static Contract Create(
+    // Regras que dependem só dos dados do próprio acordo. A regra que olha os outros
+    // acordos da unidade (um vigente por vez) precisa do banco e fica no caso de uso.
+    public static CommercialAgreement Create(
         string consumerUnitCode,
         DateOnly startDate,
         DateOnly endDate,
@@ -43,7 +45,7 @@ public sealed class Contract
             throw new DomainException("Informe a unidade consumidora.");
 
         if (endDate < startDate)
-            throw new DomainException("O fim do contrato não pode ser anterior ao início.");
+            throw new DomainException("O fim do acordo comercial não pode ser anterior ao início.");
 
         if (contractedAverageMw <= 0)
             throw new DomainException("O volume contratado deve ser maior que zero.");
@@ -51,7 +53,7 @@ public sealed class Contract
         if (pricePerMwh <= 0)
             throw new DomainException("O preço por MWh deve ser maior que zero.");
 
-        return new Contract(
+        return new CommercialAgreement(
             Guid.NewGuid(),
             consumerUnitCode.Trim(),
             startDate,

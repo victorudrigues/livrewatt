@@ -22,7 +22,7 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate.Contract", b =>
+            modelBuilder.Entity("LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate.CommercialAgreement", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -50,7 +50,7 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
 
                     b.HasIndex("ConsumerUnitCode", "StartDate", "EndDate");
 
-                    b.ToTable("Contracts", (string)null);
+                    b.ToTable("CommercialAgreements", (string)null);
                 });
 
             modelBuilder.Entity("LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate.MigrationRequest", b =>
