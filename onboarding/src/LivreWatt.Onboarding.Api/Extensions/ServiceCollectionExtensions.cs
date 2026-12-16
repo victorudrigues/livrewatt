@@ -1,8 +1,10 @@
 using LivreWatt.Onboarding.Api.DependencyInjection.Features;
 using LivreWatt.Onboarding.Domain;
+using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 using LivreWatt.Onboarding.Domain.UnitOfWork;
 using LivreWatt.Onboarding.Infra.Data.Context;
+using LivreWatt.Onboarding.Infra.Data.Features.RegisterContract;
 using LivreWatt.Onboarding.Infra.Data.Features.RequestMigration;
 
 namespace LivreWatt.Onboarding.Api.Extensions;
@@ -23,6 +25,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddRepositories(this IServiceCollection services)
     {
         services.AddScoped<IMigrationRequestRepository, MigrationRequestRepository>();
+        services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IProcessedMessageRepository, ProcessedMessageRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -33,7 +36,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddFeatures(this IServiceCollection services)
     {
         services
-            .AddRequestMigration();
+            .AddRequestMigration()
+            .AddRegisterContract();
 
         return services;
     }

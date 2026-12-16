@@ -13,7 +13,7 @@
 
 </div>
 
-> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local, a integração contínua, o gateway, a mensageria e o primeiro caso de uso do Onboarding: o pedido de migração, com a regra dos 90 dias, persistência, evento publicado por Outbox, consumidor idempotente e testes de integração com containers. O restante do que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
+> Projeto de estudos com nomes e dados fictícios. Hoje existem a estrutura inicial, a infraestrutura local, a integração contínua, o gateway, a mensageria e o primeiro caso de uso do Onboarding: o pedido de migração, com a regra dos 90 dias, persistência, evento publicado por Outbox, consumidor idempotente e testes de integração com containers, além do registro de contratos, com um contrato vigente por unidade. O restante do que está descrito abaixo é o desenho do sistema, construído commit a commit conforme o [roadmap](#-roadmap).
 
 ## 🎯 O problema
 
@@ -197,6 +197,11 @@ dotnet run --project api-gateway/src/LivreWatt.ApiGateway
 curl -i -X POST http://localhost:5000/onboarding/migrations \
   -H "Content-Type: application/json" \
   -d '{"consumerUnitCode":"UC-001","migrationDate":"2027-06-30"}'
+
+# registrar o contrato da unidade (volume em MW médio, preço em R$/MWh)
+curl -i -X POST http://localhost:5000/onboarding/contracts \
+  -H "Content-Type: application/json" \
+  -d '{"consumerUnitCode":"UC-001","startDate":"2027-07-01","endDate":"2028-06-30","contractedAverageMw":1.5,"pricePerMwh":250}'
 ```
 
 A resposta é `201 Created` com o id do pedido. Com menos de 90 dias de antecedência, ou com uma unidade que já tem pedido, a resposta é `400` com o motivo. No log da API aparece o recebimento do evento, e repetir a mesma mensagem não gera novo processamento.
@@ -206,7 +211,7 @@ A resposta é `201 Created` com o id do pedido. Com menos de 90 dias de anteced�
 | Fase | Entrega | Status |
 |---|---|---|
 | 1. Fundação | Estrutura, Docker Compose, CI, gateway e mensageria | ✅ concluída |
-| 2. Consumidores | Migração, contratos e primeira tela | 🚧 em andamento (pedido de migração pronto) |
+| 2. Consumidores | Migração, contratos e primeira tela | 🚧 em andamento (pedido de migração e contrato prontos) |
 | 3. Medição | Simulador e importação idempotente | ⏳ |
 | 4. Faturamento | Apuração e fatura mensal | ⏳ |
 | 5. Relatórios | Projeções no MongoDB e painel | ⏳ |

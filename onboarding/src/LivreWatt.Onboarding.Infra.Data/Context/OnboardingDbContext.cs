@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ public sealed class OnboardingDbContext(DbContextOptions<OnboardingDbContext> op
     : DbContext(options)
 {
     public DbSet<MigrationRequest> MigrationRequests => Set<MigrationRequest>();
+    public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
 
     protected override void OnModelCreating(ModelBuilder model)

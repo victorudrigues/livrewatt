@@ -1,5 +1,6 @@
 using LivreWatt.Onboarding.Api;
 using LivreWatt.Onboarding.Api.Extensions;
+using LivreWatt.Onboarding.Api.Features.RegisterContract;
 using LivreWatt.Onboarding.Api.Features.RequestMigration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ app.UseExceptionHandler();
 
 app.MapGet("/", () => "Hello World!");
 app.MapRequestMigration();
+app.MapRegisterContract();
 
 app.Run();
 
