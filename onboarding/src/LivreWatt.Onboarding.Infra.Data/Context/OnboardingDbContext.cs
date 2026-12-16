@@ -1,5 +1,6 @@
 using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
+using LivreWatt.Onboarding.Infra.Data.Inbox;
 using Microsoft.EntityFrameworkCore;
 
 namespace LivreWatt.Onboarding.Infra.Data.Context;

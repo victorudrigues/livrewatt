@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 using LivreWatt.Onboarding.Domain.Exceptions;
 using LivreWatt.Onboarding.Domain.UnitOfWork;
@@ -10,15 +11,17 @@ public sealed class RequestMigrationHandler(
     IMigrationRequestRepository repository,
     IUnitOfWork unitOfWork,
     IBus bus,
-    TimeProvider clock)
+    TimeProvider clock) : ICommandHandler<RequestMigrationCommand, Guid>
 {
     public async Task<Guid> Handle(RequestMigrationCommand command, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        var request = MigrationRequest.Create(command.ConsumerUnitCode, command.MigrationDate, today);
+        var request = MigrationRequest.Create(
+            command.ConsumerUnitCode, command.MigrationDate, today, clock.GetUtcNow());
 
-        if (await repository.ExistsForUnitAsync(request.ConsumerUnitCode, ct))
-            throw new DomainException("Já existe um pedido de migração para esta unidade consumidora.");
+        // Só pedidos em aberto bloqueiam: depois de rejeitado ou cancelado, a unidade pode pedir de novo.
+        if (await repository.ExistsOpenForUnitAsync(request.ConsumerUnitCode, ct))
+            throw new DomainException("Já existe um pedido de migração em aberto para esta unidade consumidora.");
 
         // O pedido e o evento são gravados juntos: ou os dois existem, ou nenhum.
         await unitOfWork.ExecuteInTransactionAsync(async () =>

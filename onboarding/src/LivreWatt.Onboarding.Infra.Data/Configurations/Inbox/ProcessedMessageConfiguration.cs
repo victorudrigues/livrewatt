@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Infra.Data.Inbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

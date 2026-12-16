@@ -1,11 +1,11 @@
 using LivreWatt.Onboarding.Api.DependencyInjection.Features;
-using LivreWatt.Onboarding.Domain;
 using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
+using LivreWatt.Onboarding.Domain.Inbox;
 using LivreWatt.Onboarding.Domain.UnitOfWork;
 using LivreWatt.Onboarding.Infra.Data.Context;
-using LivreWatt.Onboarding.Infra.Data.Features.RegisterContract;
-using LivreWatt.Onboarding.Infra.Data.Features.RequestMigration;
+using LivreWatt.Onboarding.Infra.Data.Inbox;
+using LivreWatt.Onboarding.Infra.Data.Repositories;
 
 namespace LivreWatt.Onboarding.Api.Extensions;
 

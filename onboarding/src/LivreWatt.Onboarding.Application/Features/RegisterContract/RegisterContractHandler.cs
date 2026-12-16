@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Domain.Aggregates.ContractAggregate;
 using LivreWatt.Onboarding.Domain.Exceptions;
 using LivreWatt.Onboarding.Domain.UnitOfWork;
@@ -5,6 +6,7 @@ using LivreWatt.Onboarding.Domain.UnitOfWork;
 namespace LivreWatt.Onboarding.Application.Features.RegisterContract;
 
 public sealed class RegisterContractHandler(IContractRepository repository, IUnitOfWork unitOfWork)
+    : ICommandHandler<RegisterContractCommand, Guid>
 {
     public async Task<Guid> Handle(RegisterContractCommand command, CancellationToken ct = default)
     {

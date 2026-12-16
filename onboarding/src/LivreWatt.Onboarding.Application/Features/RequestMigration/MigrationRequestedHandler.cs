@@ -1,4 +1,4 @@
-using LivreWatt.Onboarding.Domain;
+using LivreWatt.Onboarding.Domain.Inbox;
 using LivreWatt.Onboarding.Domain.UnitOfWork;
 using LivreWatt.Onboarding.IntegrationEvents;
 using Microsoft.Extensions.Logging;

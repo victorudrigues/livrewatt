@@ -66,15 +66,54 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
                     b.Property<DateOnly>("MigrationDate")
                         .HasColumnType("date");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
 
                     b.HasIndex("ConsumerUnitCode")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Status] NOT IN (5, 6)");
 
                     b.ToTable("MigrationRequests", (string)null);
                 });
 
-            modelBuilder.Entity("LivreWatt.Onboarding.Infra.Data.ProcessedMessage", b =>
+            modelBuilder.Entity("LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate.MigrationStatusChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MigrationRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MigrationRequestId");
+
+                    b.ToTable("MigrationStatusHistory", (string)null);
+                });
+
+            modelBuilder.Entity("LivreWatt.Onboarding.Infra.Data.Inbox.ProcessedMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -85,6 +124,20 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ProcessedMessages", (string)null);
+                });
+
+            modelBuilder.Entity("LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate.MigrationStatusChange", b =>
+                {
+                    b.HasOne("LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate.MigrationRequest", null)
+                        .WithMany("History")
+                        .HasForeignKey("MigrationRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate.MigrationRequest", b =>
+                {
+                    b.Navigation("History");
                 });
 #pragma warning restore 612, 618
         }

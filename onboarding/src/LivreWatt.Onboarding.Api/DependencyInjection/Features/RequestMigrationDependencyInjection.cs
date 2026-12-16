@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.RequestMigration;
 using Rebus.Config;
 
@@ -8,7 +9,7 @@ public static class RequestMigrationDependencyInjection
     public static IServiceCollection AddRequestMigration(this IServiceCollection services)
     {
         // Quem recebe o pedido (POST /migrations).
-        services.AddScoped<RequestMigrationHandler>();
+        services.AddScoped<ICommandHandler<RequestMigrationCommand, Guid>, RequestMigrationHandler>();
 
         // Quem consome o evento MigrationRequested (handlers do Rebus desta feature).
         services.AutoRegisterHandlersFromAssemblyOf<MigrationRequestedHandler>();

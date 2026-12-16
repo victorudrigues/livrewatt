@@ -1,4 +1,4 @@
-namespace LivreWatt.Onboarding.Infra.Data;
+namespace LivreWatt.Onboarding.Infra.Data.Inbox;
 
 public sealed class ProcessedMessage
 {

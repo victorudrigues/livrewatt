@@ -13,6 +13,34 @@ public sealed class MigrationRequestConfiguration : IEntityTypeConfiguration<Mig
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.ConsumerUnitCode).HasMaxLength(40).IsRequired();
-        builder.HasIndex(x => x.ConsumerUnitCode).IsUnique();
+
+        // O estado é uma classe de enumeração: no banco vai só o Id (int), e ao ler o EF chama
+        // FromId para devolver o objeto. Compacto para indexar e comparar, e o texto para exibir
+        // vem de Name, nunca do banco. O valor padrão existe só para os pedidos que já estavam
+        // gravados antes dos estados.
+        builder.Property(x => x.Status)
+            .HasConversion(status => status.Id, id => MigrationStatus.FromId(id))
+            .IsRequired()
+            .HasDefaultValue(MigrationStatus.Requested);
+
+        // Controle de concorrência otimista: se dois pedidos de mudança chegarem ao mesmo
+        // tempo, o segundo falha em vez de sobrescrever o primeiro. A propriedade é "sombra":
+        // existe no banco, mas não polui o domínio.
+        builder.Property<byte[]>("RowVersion").IsRowVersion();
+
+        // Único só entre os pedidos que ainda valem: Rejeitado e Cancelado liberam a unidade.
+        builder.HasIndex(x => x.ConsumerUnitCode)
+            .IsUnique()
+            .HasFilter($"[Status] NOT IN ({MigrationStatus.Rejected.Id}, {MigrationStatus.Cancelled.Id})");
+
+        // O histórico pertence ao agregado: é gravado e apagado junto com o pedido.
+        builder.HasMany(x => x.History)
+            .WithOne()
+            .HasForeignKey(change => change.MigrationRequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(x => x.History)
+            .HasField("_history")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

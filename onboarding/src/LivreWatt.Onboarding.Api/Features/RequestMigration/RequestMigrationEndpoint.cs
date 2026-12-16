@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.RequestMigration;
 
 namespace LivreWatt.Onboarding.Api.Features.RequestMigration;
@@ -10,7 +11,7 @@ public static class RequestMigrationEndpoint
     {
         app.MapPost("/migrations", async (
             RequestMigrationBody body,
-            RequestMigrationHandler handler,
+            ICommandHandler<RequestMigrationCommand, Guid> handler,
             CancellationToken ct) =>
         {
             var id = await handler.Handle(

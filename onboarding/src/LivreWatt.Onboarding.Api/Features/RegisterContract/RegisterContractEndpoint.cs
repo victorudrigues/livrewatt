@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.RegisterContract;
 
 namespace LivreWatt.Onboarding.Api.Features.RegisterContract;
@@ -15,7 +16,7 @@ public static class RegisterContractEndpoint
     {
         app.MapPost("/contracts", async (
             RegisterContractBody body,
-            RegisterContractHandler handler,
+            ICommandHandler<RegisterContractCommand, Guid> handler,
             CancellationToken ct) =>
         {
             var id = await handler.Handle(
