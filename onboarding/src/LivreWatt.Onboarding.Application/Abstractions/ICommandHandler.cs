@@ -10,3 +10,10 @@ public interface ICommandHandler<in TCommand, TResult>
 {
     Task<TResult> Handle(TCommand command, CancellationToken ct = default);
 }
+
+// Variante para comandos que não devolvem nada, como as transições de estado do pedido:
+// o sucesso é não lançar exceção, e o endpoint responde 204.
+public interface ICommandHandler<in TCommand>
+{
+    Task Handle(TCommand command, CancellationToken ct = default);
+}

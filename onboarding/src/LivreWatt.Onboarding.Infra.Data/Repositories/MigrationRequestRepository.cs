@@ -11,4 +11,10 @@ public sealed class MigrationRequestRepository(OnboardingDbContext db)
         => Set.AnyAsync(x => x.ConsumerUnitCode == consumerUnitCode
             && x.Status != MigrationStatus.Rejected
             && x.Status != MigrationStatus.Cancelled, ct);
+
+    // AsNoTracking: é uma consulta, ninguém vai alterar o que voltar daqui.
+    public Task<MigrationRequest?> GetByIdWithHistoryAsync(Guid id, CancellationToken ct = default)
+        => Set.AsNoTracking()
+            .Include(x => x.History)
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
 }

@@ -37,7 +37,13 @@ public static class ServiceCollectionExtensions
     {
         services
             .AddRequestMigration()
-            .AddRegisterContract();
+            .AddRegisterContract()
+            .AddGetMigrationRequest()
+            .AddValidateMigration()
+            .AddSignMigrationContract()
+            .AddActivateMigration()
+            .AddRejectMigration()
+            .AddCancelMigration();
 
         return services;
     }
