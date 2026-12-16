@@ -9,4 +9,9 @@ public interface IMigrationRequestRepository : IRepository<MigrationRequest>
     // Leitura com o histórico carregado, sem rastreamento: serve só para consulta.
     // Quem vai mudar o pedido usa GetByIdAsync, que devolve a entidade rastreada.
     Task<MigrationRequest?> GetByIdWithHistoryAsync(Guid id, CancellationToken ct = default);
+
+    // Lista para consulta, sem rastreamento e com o histórico (a data da última mudança sai dele).
+    // Do alterado mais recentemente para o mais antigo, até o limite informado.
+    Task<IReadOnlyList<MigrationRequest>> ListAsync(
+        MigrationStatus? status, int take, CancellationToken ct = default);
 }

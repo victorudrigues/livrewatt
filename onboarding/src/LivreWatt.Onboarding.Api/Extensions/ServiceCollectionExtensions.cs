@@ -39,6 +39,7 @@ public static class ServiceCollectionExtensions
             .AddRequestMigration()
             .AddRegisterCommercialAgreement()
             .AddGetMigrationRequest()
+            .AddListMigrationRequests()
             .AddValidateMigration()
             .AddSignMigrationContract()
             .AddActivateMigration()

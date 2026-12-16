@@ -17,4 +17,19 @@ public sealed class MigrationRequestRepository(OnboardingDbContext db)
         => Set.AsNoTracking()
             .Include(x => x.History)
             .FirstOrDefaultAsync(x => x.Id == id, ct);
+
+    public async Task<IReadOnlyList<MigrationRequest>> ListAsync(
+        MigrationStatus? status, int take, CancellationToken ct = default)
+    {
+        IQueryable<MigrationRequest> query = Set.AsNoTracking().Include(x => x.History);
+
+        if (status is not null)
+            query = query.Where(x => x.Status == status);
+
+        // A data da última mudança é a mais recente do histórico.
+        return await query
+            .OrderByDescending(x => x.History.Max(change => change.OccurredAt))
+            .Take(take)
+            .ToListAsync(ct);
+    }
 }
