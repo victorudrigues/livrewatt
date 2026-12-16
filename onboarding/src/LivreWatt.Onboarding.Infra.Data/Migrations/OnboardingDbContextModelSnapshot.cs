@@ -80,7 +80,7 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
 
                     b.HasIndex("ConsumerUnitCode")
                         .IsUnique()
-                        .HasFilter("[Status] NOT IN (5, 6)");
+                        .HasFilter("[Status] <> 5 AND [Status] <> 6");
 
                     b.ToTable("MigrationRequests", (string)null);
                 });

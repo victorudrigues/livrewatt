@@ -56,7 +56,7 @@ namespace LivreWatt.Onboarding.Infra.Data.Migrations
                 table: "MigrationRequests",
                 column: "ConsumerUnitCode",
                 unique: true,
-                filter: "[Status] NOT IN (5, 6)");
+                filter: "[Status] <> 5 AND [Status] <> 6");
 
             migrationBuilder.CreateIndex(
                 name: "IX_MigrationStatusHistory_MigrationRequestId",

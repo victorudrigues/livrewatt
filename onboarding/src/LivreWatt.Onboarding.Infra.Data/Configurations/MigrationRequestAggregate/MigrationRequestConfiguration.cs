@@ -31,7 +31,7 @@ public sealed class MigrationRequestConfiguration : IEntityTypeConfiguration<Mig
         // Único só entre os pedidos que ainda valem: Rejeitado e Cancelado liberam a unidade.
         builder.HasIndex(x => x.ConsumerUnitCode)
             .IsUnique()
-            .HasFilter($"[Status] NOT IN ({MigrationStatus.Rejected.Id}, {MigrationStatus.Cancelled.Id})");
+            .HasFilter($"[Status] <> {MigrationStatus.Rejected.Id} AND [Status] <> {MigrationStatus.Cancelled.Id}");
 
         // O histórico pertence ao agregado: é gravado e apagado junto com o pedido.
         builder.HasMany(x => x.History)
