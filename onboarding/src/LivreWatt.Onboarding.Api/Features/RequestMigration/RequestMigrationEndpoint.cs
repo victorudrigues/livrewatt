@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.RequestMigration;
 
@@ -18,7 +19,8 @@ public static class RequestMigrationEndpoint
                 new RequestMigrationCommand(body.ConsumerUnitCode, body.MigrationDate), ct);
 
             return Results.Json(new { id }, statusCode: StatusCodes.Status201Created);
-        });
+        })
+            .RequireAuthorization(LivreWattPolicies.CanOperate);
 
         return app;
     }

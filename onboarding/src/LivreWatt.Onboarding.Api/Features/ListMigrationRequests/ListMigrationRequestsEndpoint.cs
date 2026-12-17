@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.ListMigrationRequests;
 
@@ -12,7 +13,8 @@ public static class ListMigrationRequestsEndpoint
             int? status,
             IQueryHandler<ListMigrationRequestsQuery, IReadOnlyList<MigrationRequestSummary>> handler,
             CancellationToken ct) =>
-            Results.Ok(await handler.Handle(new ListMigrationRequestsQuery(status), ct)));
+            Results.Ok(await handler.Handle(new ListMigrationRequestsQuery(status), ct)))
+            .RequireAuthorization(LivreWattPolicies.CanRead);
 
         return app;
     }

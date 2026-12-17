@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.SignMigrationContract;
 
@@ -17,7 +18,8 @@ public static class SignMigrationContractEndpoint
             await handler.Handle(new SignMigrationContractCommand(id), ct);
 
             return Results.NoContent();
-        });
+        })
+            .RequireAuthorization(LivreWattPolicies.CanOperate);
 
         return app;
     }

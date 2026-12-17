@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.RegisterCommercialAgreement;
 
@@ -29,7 +30,8 @@ public static class RegisterCommercialAgreementEndpoint
                 ct);
 
             return Results.Json(new { id }, statusCode: StatusCodes.Status201Created);
-        });
+        })
+            .RequireAuthorization(LivreWattPolicies.CanOperate);
 
         return app;
     }

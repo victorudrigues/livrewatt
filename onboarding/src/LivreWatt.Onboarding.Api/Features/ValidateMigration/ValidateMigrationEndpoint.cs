@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.ValidateMigration;
 
@@ -17,7 +18,8 @@ public static class ValidateMigrationEndpoint
             await handler.Handle(new ValidateMigrationCommand(id), ct);
 
             return Results.NoContent();
-        });
+        })
+            .RequireAuthorization(LivreWattPolicies.CanOperate);
 
         return app;
     }

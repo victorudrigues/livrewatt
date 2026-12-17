@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.CancelMigration;
 
@@ -20,7 +21,8 @@ public static class CancelMigrationEndpoint
             await handler.Handle(new CancelMigrationCommand(id, body.Reason), ct);
 
             return Results.NoContent();
-        });
+        })
+            .RequireAuthorization(LivreWattPolicies.CanManage);
 
         return app;
     }

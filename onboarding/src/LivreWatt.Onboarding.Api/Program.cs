@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Api;
 using LivreWatt.Onboarding.Api.Extensions;
 using LivreWatt.Onboarding.Api.Features.ActivateMigration;
@@ -14,6 +15,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOnboarding(builder.Configuration);
 
+// Valida o access token (JwtBearer) e registra as políticas por perfil. Negar por padrão:
+// endpoint sem política explícita exige usuário autenticado.
+builder.Services.AddLivreWattSecurity(builder.Configuration);
+
+builder.Services.AddHealthChecks();
+
 builder.Services.AddProblemDetails();
 
 // Cada handler trata um tipo de exceção e devolve false para os demais, e o próximo tenta.
@@ -25,7 +32,12 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-app.MapGet("/", () => "Hello World!");
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Único endpoint público: o orquestrador precisa saber se o serviço está de pé sem ter um token.
+app.MapHealthChecks("/health").AllowAnonymous();
+
 app.MapRequestMigration();
 app.MapRegisterCommercialAgreement();
 app.MapGetMigrationRequest();

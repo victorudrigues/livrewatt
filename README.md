@@ -126,6 +126,8 @@ Toda escolha cobra um preço. Estas são as principais:
 | Dependências montadas na Api (composition root) | As camadas internas não conhecem o contêiner de injeção, e uma feature nova toca em um arquivo só | A Api referencia todas as camadas |
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+| Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
+| Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
 | Keycloak como provedor de identidade, configurado por um realm versionado | Login, senha, bloqueio e perfis prontos, e o realm sobe igual em qualquer máquina | Mais um container para operar, e em produção ele exige banco próprio, TLS e atualizações |
 
 > Para o volume deste projeto, um monólito modular bastaria. A divisão em serviços é proposital, para exercitar mensageria, consistência eventual e observabilidade.
@@ -151,7 +153,8 @@ livrewatt/
 ├── api-gateway/
 │   └── src/LivreWatt.ApiGateway             porta de entrada do front (YARP)
 ├── building-blocks/
-│   └── src/LivreWatt.BuildingBlocks.Messaging   mensageria compartilhada (Rebus + RabbitMQ)
+│   ├── src/LivreWatt.BuildingBlocks.Messaging   mensageria compartilhada (Rebus + RabbitMQ)
+│   └── src/LivreWatt.BuildingBlocks.Security    validação do token (JwtBearer), perfis e políticas
 ├── onboarding/         ciclo do cliente: migração e acordo comercial
 │   ├── src/
 │   │   ├── LivreWatt.Onboarding.Api                  entrada HTTP e composição das dependências
@@ -229,18 +232,26 @@ dotnet tool install --global dotnet-ef
 dotnet ef database update -p onboarding/src/LivreWatt.Onboarding.Infra.Data -s onboarding/src/LivreWatt.Onboarding.Api
 ```
 
+Todos os endpoints exigem um access token do Keycloak (`Authorization: Bearer <token>`), com o perfil certo; sem token a resposta é 401, e com perfil insuficiente, 403. O único público é o `/health`. O login pelo navegador chega com o gateway como BFF; até lá, os exemplos abaixo mostram a forma das chamadas, e o comportamento é provado pelos testes de integração.
+
+| Perfil | Pode |
+|---|---|
+| `leitura` | listar e consultar pedidos |
+| `operador` | tudo do leitura, mais solicitar, validar, registrar CCV, ativar e registrar acordo comercial |
+| `gestor` | tudo do operador, mais rejeitar e cancelar |
+
 Suba a API e o gateway, cada um em um terminal, e faça um pedido de migração pelo gateway (porta 5000):
 
 ```bash
 dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
 dotnet run --project api-gateway/src/LivreWatt.ApiGateway
 
-curl -i -X POST http://localhost:5000/onboarding/migrations \
+curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations \
   -H "Content-Type: application/json" \
   -d '{"consumerUnitCode":"UC-001","migrationDate":"2027-06-30"}'
 
 # registrar o acordo comercial da unidade (volume em MW médio, preço em R$/MWh)
-curl -i -X POST http://localhost:5000/onboarding/commercial-agreements \
+curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/commercial-agreements \
   -H "Content-Type: application/json" \
   -d '{"consumerUnitCode":"UC-001","startDate":"2027-07-01","endDate":"2028-06-30","contractedAverageMw":1.5,"pricePerMwh":250}'
 ```
@@ -250,21 +261,21 @@ A resposta é `201 Created` com o id do pedido. Com menos de 90 dias de anteced�
 Troque `<ID>` pelo id devolvido para fazer o pedido avançar. Cada passo responde `204`, e um passo fora de ordem responde `400`:
 
 ```bash
-curl -i -X POST http://localhost:5000/onboarding/migrations/<ID>/validate
-curl -i -X POST http://localhost:5000/onboarding/migrations/<ID>/sign-contract
-curl -i -X POST http://localhost:5000/onboarding/migrations/<ID>/activate
+curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/validate
+curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/sign-contract
+curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/activate
 ```
 
 Para ver o estado atual e o histórico completo:
 
 ```bash
-curl -i http://localhost:5000/onboarding/migrations/<ID>
+curl -i -H "Authorization: Bearer <TOKEN>" http://localhost:5000/onboarding/migrations/<ID>
 ```
 
 Rejeitar e cancelar exigem o motivo (`/reject` ou `/cancel`):
 
 ```bash
-curl -i -X POST http://localhost:5000/onboarding/migrations/<ID>/cancel \
+curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/cancel \
   -H "Content-Type: application/json" \
   -d '{"reason":"Cliente desistiu"}'
 ```

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/LivreWatt.BuildingBlocks.Messaging/LivreWatt.BuildingBlocks.Messaging.csproj" />
+    <Project Path="src/LivreWatt.BuildingBlocks.Security/LivreWatt.BuildingBlocks.Security.csproj" />
   </Folder>
 </Solution>

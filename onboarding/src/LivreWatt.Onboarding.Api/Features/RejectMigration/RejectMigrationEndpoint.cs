@@ -1,3 +1,4 @@
+using LivreWatt.BuildingBlocks.Security;
 using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.Onboarding.Application.Features.RejectMigration;
 
@@ -20,7 +21,8 @@ public static class RejectMigrationEndpoint
             await handler.Handle(new RejectMigrationCommand(id, body.Reason), ct);
 
             return Results.NoContent();
-        });
+        })
+            .RequireAuthorization(LivreWattPolicies.CanManage);
 
         return app;
     }

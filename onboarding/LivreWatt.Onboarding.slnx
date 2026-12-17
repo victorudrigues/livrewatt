@@ -11,4 +11,5 @@
     <Project Path="test/LivreWatt.Onboarding.Tests/LivreWatt.Onboarding.Tests.csproj" />
   </Folder>
   <Project Path="../building-blocks/src/LivreWatt.BuildingBlocks.Messaging/LivreWatt.BuildingBlocks.Messaging.csproj" />
+  <Project Path="../building-blocks/src/LivreWatt.BuildingBlocks.Security/LivreWatt.BuildingBlocks.Security.csproj" />
 </Solution>
