@@ -126,6 +126,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Dependências montadas na Api (composition root) | As camadas internas não conhecem o contêiner de injeção, e uma feature nova toca em um arquivo só | A Api referencia todas as camadas |
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+| Sistema inteiro no docker compose, com migration na partida só ali | Um comando sobe tudo para quem quer avaliar o projeto | Duas formas de rodar localmente, e em produção a migration continua sendo passo do deploy |
 | Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
 | Front servido pelo gateway, com CSS e fontes só da própria origem | Sem CORS, cookie `SameSite` sem exceções e CSP estrita valendo também para a tela | Front e gateway são publicados juntos |
 | Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | O limite por IP de anônimos só é confiável com os cabeçalhos de proxy configurados |
@@ -186,7 +187,7 @@ livrewatt/
 │   └── test
 │       ├── LivreWatt.Onboarding.Tests              testes unitários do domínio
 │       └── LivreWatt.Onboarding.IntegrationTests   fluxos completos com SQL Server e RabbitMQ em containers
-├── docker-compose.yml  infraestrutura local
+├── docker-compose.yml  sistema local completo: infraestrutura, Keycloak, Onboarding e gateway
 ├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway)
 ├── web/                front Angular: login, lista, detalhe com histórico e novo pedido
 └── global.json         fixa o SDK do .NET 10
@@ -217,10 +218,12 @@ dotnet test onboarding/test/LivreWatt.Onboarding.Tests
 # todos os testes, incluindo os de integração (precisam do Docker rodando)
 dotnet test onboarding
 
-# subir RabbitMQ, SQL Server, MongoDB e Keycloak (http://localhost:8080)
+# subir tudo: infraestrutura, Keycloak, Onboarding e gateway com o front
 cp .env.example .env        # no cmd do Windows: copy .env.example .env
-docker compose up -d
+docker compose up -d --build
 ```
+
+Abra `http://localhost:5000` e entre com um dos usuários de [`identity/keycloak/README.md`](identity/keycloak/README.md). O banco é criado na primeira subida. Para depurar um serviço na IDE, suba só a infraestrutura (`docker compose up -d rabbitmq sqlserver mongo keycloak`) e siga as seções abaixo: as portas são as mesmas, então o serviço do compose e o `dotnet run` não rodam juntos.
 
 ### Rodar o Onboarding
 
@@ -249,7 +252,7 @@ dotnet user-secrets set "Oidc:ClientSecret" "<KEYCLOAK_GATEWAY_CLIENT_SECRET do 
 Suba o Keycloak, a API e o gateway, cada um em um terminal:
 
 ```bash
-docker compose up -d keycloak
+docker compose up -d rabbitmq sqlserver keycloak
 dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
 dotnet run --project api-gateway/src/LivreWatt.ApiGateway
 ```

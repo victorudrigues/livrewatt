@@ -7,6 +7,12 @@ services:
       RABBITMQ_DEFAULT_USER: dev
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}
     volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
 
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -15,6 +21,13 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?defina SQL_PASSWORD no .env}
     volumes: ["sqlserver-data:/var/opt/mssql"]
+    healthcheck:
+      # $$ para o compose não interpolar: a senha é lida do ambiente do próprio container.
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q \"SELECT 1\" -o /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
 
   mongo:
     image: mongo:8
@@ -31,7 +44,10 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      # O navegador fala com localhost:8080; os containers, com keycloak:8080. O iss dos
+      # tokens continua sendo o endereço público, e só o canal entre serviços usa o interno.
       KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       LIVREWATT_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
       LIVREWATT_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?defina KEYCLOAK_DEV_USER_PASSWORD no .env}
@@ -42,6 +58,40 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
+
+  onboarding:
+    build:
+      context: .
+      dockerfile: onboarding/Dockerfile
+    # Se o banco ainda recusar a primeira conexão, o container tenta de novo em vez de ficar parado.
+    restart: on-failure
+    ports: ["127.0.0.1:5101:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Urls: http://+:8080
+      Database__MigrateOnStartup: "true"
+      ConnectionStrings__Sql: Server=sqlserver,1433;Database=LivreWattOnboarding;User Id=sa;Password=${SQL_PASSWORD};TrustServerCertificate=True
+      RabbitMq__ConnectionString: amqp://dev:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      Authentication__MetadataAddress: http://keycloak:8080/realms/livrewatt/.well-known/openid-configuration
+    depends_on:
+      sqlserver: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports: ["127.0.0.1:5000:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Urls: http://+:8080
+      Oidc__MetadataAddress: http://keycloak:8080/realms/livrewatt/.well-known/openid-configuration
+      Oidc__ClientSecret: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
+      ReverseProxy__Clusters__onboarding__Destinations__primary__Address: http://onboarding:8080/
+    depends_on:
+      keycloak: { condition: service_healthy }
+      onboarding: { condition: service_started }
 
 volumes:
   rabbitmq-data:

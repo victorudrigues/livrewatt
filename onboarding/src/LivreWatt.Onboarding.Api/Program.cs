@@ -10,6 +10,8 @@ using LivreWatt.Onboarding.Api.Features.RejectMigration;
 using LivreWatt.Onboarding.Api.Features.RequestMigration;
 using LivreWatt.Onboarding.Api.Features.SignMigrationContract;
 using LivreWatt.Onboarding.Api.Features.ValidateMigration;
+using LivreWatt.Onboarding.Infra.Data.Context;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +31,14 @@ builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<ConcurrencyConflictExceptionHandler>();
 
 var app = builder.Build();
+
+// Só no ambiente local em contêiner, onde ninguém roda o dotnet ef. Em produção a migração é
+// um passo do deploy: com várias réplicas subindo juntas, cada uma tentaria migrar o banco.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<OnboardingDbContext>().Database.MigrateAsync();
+}
 
 app.UseExceptionHandler();
 

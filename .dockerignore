@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.angular/
+**/dist/
+**/wwwroot/
+**/e2e/shots*/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+docs/
+.env
+**/*.user

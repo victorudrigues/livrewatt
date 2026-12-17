@@ -8,3 +8,4 @@ descartadas e as consequências. Uma decisão substituída não é apagada: ganh
 |---|---|---|
 | [0001](0001-autor-das-mudancas-no-dominio.md) | O autor de cada mudança é parte do fato de negócio | Aceita |
 | [0002](0002-gateway-como-bff.md) | Gateway como BFF: tokens no servidor, navegador só com cookie | Aceita |
+| [0003](0003-ambiente-local-com-docker-compose.md) | Ambiente local inteiro com docker compose | Aceita |
