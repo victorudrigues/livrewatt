@@ -127,6 +127,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
 | Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
+| Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | O limite por IP de anônimos só é confiável com os cabeçalhos de proxy configurados |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
 | Autor de cada mudança no histórico, tirado do token e passado ao domínio | A auditoria mostra quem fez cada passo, e o compilador não deixa esquecer o autor | O nome do usuário vira dado pessoal guardado pelo serviço |

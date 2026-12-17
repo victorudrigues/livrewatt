@@ -1,14 +1,24 @@
 using LivreWatt.ApiGateway.Bff;
+using LivreWatt.ApiGateway.Hardening;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Não anunciar o servidor: é informação de graça para quem procura versões vulneráveis.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
 
 builder.Services.AddBffAuthentication(builder.Configuration);
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(ProxyTransforms.AttachUserToken);
 builder.Services.AddHealthChecks();
+builder.Services.AddGatewayRateLimiting(builder.Configuration);
 
 var app = builder.Build();
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
 
 // O Angular compilado é servido pelo próprio gateway: mesma origem, sem CORS e com o cookie
 // SameSite funcionando sem exceções.
@@ -16,6 +26,8 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
+// Depois da autenticação, para o limite ser por usuário quando houver sessão.
+app.UseRateLimiter();
 app.UseMiddleware<AntiforgeryHeaderMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<UserAccessTokenMiddleware>();
