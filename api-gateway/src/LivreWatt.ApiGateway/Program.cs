@@ -24,6 +24,9 @@ if (!app.Environment.IsDevelopment())
 // SameSite funcionando sem exceções.
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// Roteamento explícito depois dos estáticos: sem isso o fallback do SPA é escolhido antes e
+// o UseStaticFiles se cala, devolvendo index.html no lugar de cada .js.
+app.UseRouting();
 
 app.UseAuthentication();
 // Depois da autenticação, para o limite ser por usuário quando houver sessão.

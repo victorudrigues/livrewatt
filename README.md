@@ -127,6 +127,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
 | Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
+| Front servido pelo gateway, com CSS e fontes só da própria origem | Sem CORS, cookie `SameSite` sem exceções e CSP estrita valendo também para a tela | Front e gateway são publicados juntos |
 | Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | O limite por IP de anônimos só é confiável com os cabeçalhos de proxy configurados |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
@@ -141,7 +142,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 |---|---|
 | Back-end | .NET 10, ASP.NET Core, YARP, EF Core, Rebus |
 | Dados e mensageria | SQL Server, MongoDB, RabbitMQ |
-| Front-end | Angular |
+| Front-end | Angular 22 (componentes standalone e signals), Vitest e agent-browser no E2E |
 | Segurança | Keycloak (OpenID Connect), JwtBearer |
 | Qualidade e operação | xUnit, Testcontainers, OpenTelemetry, Docker, GitHub Actions |
 
@@ -155,7 +156,7 @@ livrewatt/
 ├── .github/workflows/  integração contínua
 ├── api-gateway/
 │   ├── src/LivreWatt.ApiGateway             porta de entrada e BFF: login OIDC, sessão e repasse do token (YARP)
-│   └── test/LivreWatt.ApiGateway.Tests      login, anti-CSRF e URL de retorno
+│   └── test/LivreWatt.ApiGateway.Tests      login, anti-CSRF, URL de retorno, cabeçalhos e entrega do SPA
 ├── building-blocks/
 │   ├── src/LivreWatt.BuildingBlocks.Messaging   mensageria compartilhada (Rebus + RabbitMQ)
 │   └── src/LivreWatt.BuildingBlocks.Security    validação do token (JwtBearer), perfis e políticas
@@ -187,12 +188,13 @@ livrewatt/
 │       └── LivreWatt.Onboarding.IntegrationTests   fluxos completos com SQL Server e RabbitMQ em containers
 ├── docker-compose.yml  infraestrutura local
 ├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway)
+├── web/                front Angular: login, lista, detalhe com histórico e novo pedido
 └── global.json         fixa o SDK do .NET 10
 ```
 
 **Quem conhece quem.** O Domain não depende de ninguém. A Application depende do Domain e dos eventos de integração. A Infra.Data depende só do Domain. A Api é a única que enxerga todas as camadas, e por isso é ela quem monta o grafo de dependências.
 
-As pastas dos outros dois serviços (medição e faturamento; risco) e a `web/` entram nas próximas etapas.
+As pastas dos outros dois serviços (medição e faturamento; risco) entram nas próximas etapas.
 
 </details>
 
@@ -269,6 +271,23 @@ Chamadas de script (`/api/**` e `/bff/user`) precisam do cabeçalho `X-CSRF: 1`;
 
 Os usuários de teste estão em [`identity/keycloak/README.md`](identity/keycloak/README.md). Um passo fora de ordem responde `400`, um id que não existe responde `404`, e uma alteração que perdeu a corrida para outra, `409`.
 
+### Front
+
+Com o Keycloak, a API e o gateway no ar, há dois jeitos de abrir a tela:
+
+```bash
+# desenvolvimento: recarrega ao salvar, em http://localhost:4200
+npm --prefix web ci
+npm --prefix web start
+
+# como em produção: o gateway serve o build em http://localhost:5000
+npm --prefix web run build
+rm -rf api-gateway/src/LivreWatt.ApiGateway/wwwroot
+cp -r web/dist/web/browser api-gateway/src/LivreWatt.ApiGateway/wwwroot
+```
+
+Copie o build antes do `dotnet run` do gateway. O `wwwroot` fica fora do Git: é saída de build. Testes e E2E do front estão em [`web/README.md`](web/README.md).
+
 ## 🗺 Roadmap
 
 Cada etapa fecha com os testes passando e o CI verde.
@@ -283,4 +302,4 @@ Cada etapa fecha com os testes passando e o CI verde.
 | 5 | Medição e faturamento, com a diferença valorada ao PLD | ⏳ |
 | 6 | Risco: painel prudencial com parâmetros por ano | ⏳ |
 | 7 | Nível sênior: corrida no registro de acordo, ADRs, rastreamento pelo RabbitMQ, autorização por perfil e testes de falha | ⏳ |
-| 8 | Tela web em Angular | ⏳ |
+| 8 | Tela web em Angular | ✅ pedidos de migração; as telas novas acompanham cada etapa |
