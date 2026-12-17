@@ -70,11 +70,11 @@
       "consentRequired": false,
       "fullScopeAllowed": false,
       "frontchannelLogout": false,
-      "redirectUris": ["https://localhost:5001/signin-oidc"],
+      "redirectUris": ["http://localhost:5000/signin-oidc", "http://localhost:4200/signin-oidc"],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://localhost:5001/signout-callback-oidc",
+        "post.logout.redirect.uris": "http://localhost:5000/signout-callback-oidc##http://localhost:4200/signout-callback-oidc",
         "oauth2.device.authorization.grant.enabled": "false",
         "oidc.ciba.grant.enabled": "false",
         "backchannel.logout.session.required": "true",
@@ -94,6 +94,21 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true",
             "lightweight.claim": "false"
+          }
+        },
+        {
+          "name": "realm-roles-id-token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "false"
           }
         }
       ]

@@ -57,7 +57,8 @@ Não há `email` no token (minimização de dados) nem perfis do sistema como `o
 | Cliente `livrewatt-gateway` **confidencial**, com segredo | o gateway é o BFF: faz o OIDC no servidor e guarda os tokens; o navegador só recebe cookie (RFC 10017, padrão BFF) |
 | **PKCE S256 exigido** | protege o código de autorização contra interceptação; `plain` é recusado |
 | Fluxo implícito, *direct access grants* (senha) e *service account* **desligados** | o implícito é depreciado e o fluxo de senha é proibido pelo RFC 10017 |
-| `redirect_uri` **exata** (`https://localhost:5001/signin-oidc`) | sem curinga: o RFC exige correspondência exata |
+| `redirect_uri` **exata** (`http://localhost:5000/signin-oidc` do gateway e `http://localhost:4200/signin-oidc` do `ng serve`) | sem curinga: o RFC exige correspondência exata |
+| Perfis também no ID token (claim `roles`) | o gateway mostra ao front quais ações exibir sem abrir o access token, que é só para as APIs |
 | `fullScopeAllowed=false` e *scope mapping* dos 3 perfis | o token leva só os perfis do LivreWatt, sem `uma_authorization` e afins |
 | Sem `offline_access` | o refresh token fica preso à sessão SSO, que dá para revogar |
 | *Audience mapper* `livrewatt-api` | o Keycloak não coloca o `aud` da API por padrão; sem ele o serviço rejeita com 401 |

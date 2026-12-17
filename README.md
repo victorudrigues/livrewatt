@@ -126,6 +126,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Dependências montadas na Api (composition root) | As camadas internas não conhecem o contêiner de injeção, e uma feature nova toca em um arquivo só | A Api referencia todas as camadas |
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+| Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
 | Autor de cada mudança no histórico, tirado do token e passado ao domínio | A auditoria mostra quem fez cada passo, e o compilador não deixa esquecer o autor | O nome do usuário vira dado pessoal guardado pelo serviço |
@@ -152,7 +153,8 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 livrewatt/
 ├── .github/workflows/  integração contínua
 ├── api-gateway/
-│   └── src/LivreWatt.ApiGateway             porta de entrada do front (YARP)
+│   ├── src/LivreWatt.ApiGateway             porta de entrada e BFF: login OIDC, sessão e repasse do token (YARP)
+│   └── test/LivreWatt.ApiGateway.Tests      login, anti-CSRF e URL de retorno
 ├── building-blocks/
 │   ├── src/LivreWatt.BuildingBlocks.Messaging   mensageria compartilhada (Rebus + RabbitMQ)
 │   └── src/LivreWatt.BuildingBlocks.Security    validação do token (JwtBearer), perfis e políticas
@@ -233,7 +235,30 @@ dotnet tool install --global dotnet-ef
 dotnet ef database update -p onboarding/src/LivreWatt.Onboarding.Infra.Data -s onboarding/src/LivreWatt.Onboarding.Api
 ```
 
-Todos os endpoints exigem um access token do Keycloak (`Authorization: Bearer <token>`), com o perfil certo; sem token a resposta é 401, e com perfil insuficiente, 403. O único público é o `/health`. O login pelo navegador chega com o gateway como BFF; até lá, os exemplos abaixo mostram a forma das chamadas, e o comportamento é provado pelos testes de integração.
+### Login e chamadas pelo gateway
+
+O gateway é o BFF: faz o login com o Keycloak, guarda os tokens no servidor e entrega ao navegador só um cookie `HttpOnly`. Ele precisa do segredo do cliente, o mesmo `KEYCLOAK_GATEWAY_CLIENT_SECRET` do `.env`:
+
+```bash
+dotnet user-secrets set "Oidc:ClientSecret" "<KEYCLOAK_GATEWAY_CLIENT_SECRET do .env>" --project api-gateway/src/LivreWatt.ApiGateway
+```
+
+Suba o Keycloak, a API e o gateway, cada um em um terminal:
+
+```bash
+docker compose up -d keycloak
+dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
+dotnet run --project api-gateway/src/LivreWatt.ApiGateway
+```
+
+| Rota do gateway | Para quê |
+|---|---|
+| `GET /bff/login?returnUrl=/...` | inicia o login (Authorization Code com PKCE e PAR) e volta para o caminho informado, só se for do próprio site |
+| `GET /bff/user` | quem está logado: nome, perfis e o endereço de logout; `401` sem sessão |
+| `GET /bff/logout?sid=...` | encerra a sessão no gateway e no Keycloak; o `sid` da sessão impede logout forçado por outro site |
+| `/api/onboarding/**` | encaminhado ao Onboarding com o access token do usuário, renovado quando vence |
+
+Chamadas de script (`/api/**` e `/bff/user`) precisam do cabeçalho `X-CSRF: 1`; sem ele a resposta é `400`. Sem sessão a resposta é `401`, nunca um redirecionamento. Cada serviço valida o token de novo e aplica o perfil:
 
 | Perfil | Pode |
 |---|---|
@@ -241,47 +266,7 @@ Todos os endpoints exigem um access token do Keycloak (`Authorization: Bearer <t
 | `operador` | tudo do leitura, mais solicitar, validar, registrar CCV, ativar e registrar acordo comercial |
 | `gestor` | tudo do operador, mais rejeitar e cancelar |
 
-Suba a API e o gateway, cada um em um terminal, e faça um pedido de migração pelo gateway (porta 5000):
-
-```bash
-dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
-dotnet run --project api-gateway/src/LivreWatt.ApiGateway
-
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations \
-  -H "Content-Type: application/json" \
-  -d '{"consumerUnitCode":"UC-001","migrationDate":"2027-06-30"}'
-
-# registrar o acordo comercial da unidade (volume em MW médio, preço em R$/MWh)
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/commercial-agreements \
-  -H "Content-Type: application/json" \
-  -d '{"consumerUnitCode":"UC-001","startDate":"2027-07-01","endDate":"2028-06-30","contractedAverageMw":1.5,"pricePerMwh":250}'
-```
-
-A resposta é `201 Created` com o id do pedido. Com menos de 90 dias de antecedência, ou com uma unidade que já tem pedido em aberto, a resposta é `400` com o motivo. No log da API aparece o recebimento do evento, e repetir a mesma mensagem não gera novo processamento.
-
-Troque `<ID>` pelo id devolvido para fazer o pedido avançar. Cada passo responde `204`, e um passo fora de ordem responde `400`:
-
-```bash
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/validate
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/sign-contract
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/activate
-```
-
-Para ver o estado atual e o histórico completo:
-
-```bash
-curl -i -H "Authorization: Bearer <TOKEN>" http://localhost:5000/onboarding/migrations/<ID>
-```
-
-Rejeitar e cancelar exigem o motivo (`/reject` ou `/cancel`):
-
-```bash
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/cancel \
-  -H "Content-Type: application/json" \
-  -d '{"reason":"Cliente desistiu"}'
-```
-
-Um id que não existe responde `404`, e uma alteração que perdeu a corrida para outra, `409`.
+Os usuários de teste estão em [`identity/keycloak/README.md`](identity/keycloak/README.md). Um passo fora de ordem responde `400`, um id que não existe responde `404`, e uma alteração que perdeu a corrida para outra, `409`.
 
 ## 🗺 Roadmap
 
