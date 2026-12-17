@@ -41,7 +41,7 @@ public sealed class ListMigrationRequestsFlowTests(OnboardingApiFixture api)
     {
         var id = await CreateAsync();
 
-        var item = Assert.Single((await ListAsync()).Where(x => x.Id == id));
+        var item = Assert.Single(await ListAsync(), x => x.Id == id);
 
         Assert.Equal(1, item.Status.Id);
         Assert.Equal("Solicitado", item.Status.Name);

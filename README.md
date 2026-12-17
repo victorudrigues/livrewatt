@@ -126,6 +126,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Dependências montadas na Api (composition root) | As camadas internas não conhecem o contêiner de injeção, e uma feature nova toca em um arquivo só | A Api referencia todas as camadas |
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+| CI bloqueia endpoint sem política, pacote com vulnerabilidade moderada ou pior, segredo no histórico e sistema que não sobe | A regra de segurança não depende de alguém lembrar dela | Uma vulnerabilidade publicada amanhã pode deixar vermelho o build de hoje |
 | Sistema inteiro no docker compose, com migration na partida só ali | Um comando sobe tudo para quem quer avaliar o projeto | Duas formas de rodar localmente, e em produção a migration continua sendo passo do deploy |
 | Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
 | Front servido pelo gateway, com CSS e fontes só da própria origem | Sem CORS, cookie `SameSite` sem exceções e CSP estrita valendo também para a tela | Front e gateway são publicados juntos |
@@ -154,7 +155,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 
 ```
 livrewatt/
-├── .github/workflows/  integração contínua
+├── .github/workflows/  integração contínua: build e testes, front, segredos e o sistema subindo no compose
 ├── api-gateway/
 │   ├── src/LivreWatt.ApiGateway             porta de entrada e BFF: login OIDC, sessão e repasse do token (YARP)
 │   └── test/LivreWatt.ApiGateway.Tests      login, anti-CSRF, URL de retorno, cabeçalhos e entrega do SPA
@@ -190,6 +191,7 @@ livrewatt/
 ├── docker-compose.yml  sistema local completo: infraestrutura, Keycloak, Onboarding e gateway
 ├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway)
 ├── web/                front Angular: login, lista, detalhe com histórico e novo pedido
+├── Directory.Build.props  auditoria de pacotes vulneráveis em todos os projetos
 └── global.json         fixa o SDK do .NET 10
 ```
 
