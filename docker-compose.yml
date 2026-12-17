@@ -2,23 +2,26 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     hostname: rabbitmq
-    ports: ["5672:5672", "15672:15672"]
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     environment:
       RABBITMQ_DEFAULT_USER: dev
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}
     volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
 
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    ports: ["1433:1433"]
+    ports: ["127.0.0.1:1433:1433"]
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${SQL_PASSWORD}
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?defina SQL_PASSWORD no .env}
     volumes: ["sqlserver-data:/var/opt/mssql"]
 
   mongo:
     image: mongo:8
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:27017:27017"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: dev
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?defina MONGO_PASSWORD no .env}
     volumes: ["mongo-data:/data/db"]
 
   keycloak:

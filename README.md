@@ -39,7 +39,7 @@ Três serviços, cada um dono dos seus dados, conversando por eventos. Linha tra
 ```mermaid
 flowchart TD
     web["Front Angular"] --> gateway["API Gateway (YARP)"]
-    web -. login .-> entra["Microsoft Entra ID"]
+    gateway -. login OIDC .-> keycloak["Keycloak<br/>identidade e perfis"]
 
     gateway --> onboarding["Onboarding<br/>ciclo do cliente:<br/>migração e acordo comercial"]
     gateway --> billing["Medição e faturamento<br/>medição, apuração e fatura"]
@@ -56,7 +56,7 @@ flowchart TD
     risk --> mongo[("MongoDB<br/>modelos de leitura")]
 
     classDef planned stroke-dasharray: 5 5
-    class web,entra,billing,risk,sqlBil,sqlRisk,mongo planned
+    class web,billing,risk,sqlBil,sqlRisk,mongo planned
 ```
 
 ### Fluxo principal: pedido de migração
