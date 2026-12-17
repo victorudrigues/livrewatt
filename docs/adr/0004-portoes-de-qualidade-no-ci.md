@@ -20,8 +20,9 @@ O CI bloqueia o merge quando:
 - **Pacote vulnerável.** O `Directory.Build.props` liga a auditoria do NuGet também para os
   transitivos e transforma severidade moderada, alta e crítica em erro de build. Baixa fica
   como aviso.
-- **Segredo no repositório.** O gitleaks varre o histórico inteiro, com as regras padrão. A
-  única exceção é o `.env.example`, que só tem valores de exemplo.
+- **Segredo no repositório.** O gitleaks varre o histórico inteiro, só com as regras padrão,
+  sem exceções; o histórico atual, `.env.example` incluído, passa limpo.
+  Uma exceção só entra com um falso positivo concreto e a justificativa ao lado.
 - **Front quebrado ou vulnerável.** Build, testes unitários e `npm audit` das dependências
   que vão para o navegador.
 - **Sistema não sobe.** O compose sobe tudo no runner; o job confere que o Onboarding migrou o

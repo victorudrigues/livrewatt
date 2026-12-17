@@ -1,8 +1,0 @@
-# Regras padrão do gitleaks com uma exceção: o .env.example só tem valores de exemplo para o
-# ambiente local. Os valores de verdade ficam no .env, que o Git ignora.
-[extend]
-useDefault = true
-
-[[allowlists]]
-description = "Valores de exemplo do ambiente local"
-paths = ['''(^|/)\.env\.example$''']
