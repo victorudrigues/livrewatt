@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Domain.Actors;
 using LivreWatt.Onboarding.Domain.Exceptions;
 
 namespace LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
@@ -15,6 +16,16 @@ public sealed class CommercialAgreement
     public DateOnly EndDate { get; private set; }
     public decimal ContractedAverageMw { get; private set; }
     public decimal PricePerMwh { get; private set; }
+    public string CreatedById { get; private set; }
+    public string CreatedByName { get; private set; }
+
+    // Usado só pelo EF Core ao reconstruir o acordo a partir do banco.
+    private CommercialAgreement()
+    {
+        ConsumerUnitCode = null!;
+        CreatedById = null!;
+        CreatedByName = null!;
+    }
 
     private CommercialAgreement(
         Guid id,
@@ -22,7 +33,8 @@ public sealed class CommercialAgreement
         DateOnly startDate,
         DateOnly endDate,
         decimal contractedAverageMw,
-        decimal pricePerMwh)
+        decimal pricePerMwh,
+        Actor createdBy)
     {
         Id = id;
         ConsumerUnitCode = consumerUnitCode;
@@ -30,6 +42,8 @@ public sealed class CommercialAgreement
         EndDate = endDate;
         ContractedAverageMw = contractedAverageMw;
         PricePerMwh = pricePerMwh;
+        CreatedById = createdBy.Id;
+        CreatedByName = createdBy.Name;
     }
 
     // Regras que dependem só dos dados do próprio acordo. A regra que olha os outros
@@ -39,7 +53,8 @@ public sealed class CommercialAgreement
         DateOnly startDate,
         DateOnly endDate,
         decimal contractedAverageMw,
-        decimal pricePerMwh)
+        decimal pricePerMwh,
+        Actor createdBy)
     {
         if (string.IsNullOrWhiteSpace(consumerUnitCode))
             throw new DomainException("Informe a unidade consumidora.");
@@ -59,6 +74,7 @@ public sealed class CommercialAgreement
             startDate,
             endDate,
             contractedAverageMw,
-            pricePerMwh);
+            pricePerMwh,
+            createdBy);
     }
 }

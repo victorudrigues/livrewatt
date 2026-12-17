@@ -5,7 +5,10 @@ using LivreWatt.Onboarding.Domain.UnitOfWork;
 
 namespace LivreWatt.Onboarding.Application.Features.RegisterCommercialAgreement;
 
-public sealed class RegisterCommercialAgreementHandler(ICommercialAgreementRepository repository, IUnitOfWork unitOfWork)
+public sealed class RegisterCommercialAgreementHandler(
+    ICommercialAgreementRepository repository,
+    IUnitOfWork unitOfWork,
+    ICurrentUser currentUser)
     : ICommandHandler<RegisterCommercialAgreementCommand, Guid>
 {
     public async Task<Guid> Handle(RegisterCommercialAgreementCommand command, CancellationToken ct = default)
@@ -16,7 +19,8 @@ public sealed class RegisterCommercialAgreementHandler(ICommercialAgreementRepos
             command.StartDate,
             command.EndDate,
             command.ContractedAverageMw,
-            command.PricePerMwh);
+            command.PricePerMwh,
+            currentUser.Actor);
 
         // Uma unidade tem um acordo comercial vigente por vez. Essa regra depende dos outros
         // acordos, que só o banco conhece, então é conferida aqui e não no agregado.

@@ -109,7 +109,7 @@ stateDiagram-v2
 
 ## 🧠 Decisões e trade-offs
 
-Toda escolha cobra um preço. Estas são as principais:
+Toda escolha cobra um preço. Estas são as principais; as que pedem mais contexto têm um registro próprio em [`docs/adr`](docs/adr).
 
 | Decisão | O que se ganha | O que custa |
 |---|---|---|
@@ -128,6 +128,7 @@ Toda escolha cobra um preço. Estas são as principais:
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
+| Autor de cada mudança no histórico, tirado do token e passado ao domínio | A auditoria mostra quem fez cada passo, e o compilador não deixa esquecer o autor | O nome do usuário vira dado pessoal guardado pelo serviço |
 | Keycloak como provedor de identidade, configurado por um realm versionado | Login, senha, bloqueio e perfis prontos, e o realm sobe igual em qualquer máquina | Mais um container para operar, e em produção ele exige banco próprio, TLS e atualizações |
 
 > Para o volume deste projeto, um monólito modular bastaria. A divisão em serviços é proposital, para exercitar mensageria, consistência eventual e observabilidade.

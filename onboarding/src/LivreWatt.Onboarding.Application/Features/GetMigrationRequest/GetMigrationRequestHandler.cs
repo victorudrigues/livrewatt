@@ -20,7 +20,8 @@ public sealed class GetMigrationRequestHandler(IMigrationRequestRepository reque
                 change.PreviousStatus is null ? null : ToView(change.PreviousStatus),
                 ToView(change.NewStatus),
                 change.OccurredAt,
-                change.Reason))
+                change.Reason,
+                new ActorView(change.ChangedById, change.ChangedByName)))
             .ToList();
 
         return new MigrationRequestDetails(

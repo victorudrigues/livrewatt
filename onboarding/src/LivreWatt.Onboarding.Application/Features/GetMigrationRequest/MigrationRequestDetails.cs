@@ -4,11 +4,14 @@ namespace LivreWatt.Onboarding.Application.Features.GetMigrationRequest;
 // número (estável, é o que o banco guarda) e o nome (o rótulo para mostrar ao usuário).
 public sealed record StatusView(int Id, string Name);
 
+public sealed record ActorView(string Id, string Name);
+
 public sealed record StatusChangeView(
     StatusView? PreviousStatus,
     StatusView NewStatus,
     DateTimeOffset OccurredAt,
-    string? Reason);
+    string? Reason,
+    ActorView ChangedBy);
 
 public sealed record MigrationRequestDetails(
     Guid Id,

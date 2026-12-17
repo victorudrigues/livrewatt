@@ -1,0 +1,9 @@
+# Registros de decisão de arquitetura (ADR)
+
+Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternativas
+descartadas e as consequências. Uma decisão substituída não é apagada: ganha o estado
+"Substituída por" e um novo ADR é criado.
+
+| # | Decisão | Estado |
+|---|---|---|
+| [0001](0001-autor-das-mudancas-no-dominio.md) | O autor de cada mudança é parte do fato de negócio | Aceita |

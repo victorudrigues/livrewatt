@@ -11,13 +11,14 @@ public sealed class RequestMigrationHandler(
     IMigrationRequestRepository repository,
     IUnitOfWork unitOfWork,
     IBus bus,
-    TimeProvider clock) : ICommandHandler<RequestMigrationCommand, Guid>
+    TimeProvider clock,
+    ICurrentUser currentUser) : ICommandHandler<RequestMigrationCommand, Guid>
 {
     public async Task<Guid> Handle(RequestMigrationCommand command, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
         var request = MigrationRequest.Create(
-            command.ConsumerUnitCode, command.MigrationDate, today, clock.GetUtcNow());
+            command.ConsumerUnitCode, command.MigrationDate, today, clock.GetUtcNow(), currentUser.Actor);
 
         // Só pedidos em aberto bloqueiam: depois de rejeitado ou cancelado, a unidade pode pedir de novo.
         if (await repository.ExistsOpenForUnitAsync(request.ConsumerUnitCode, ct))

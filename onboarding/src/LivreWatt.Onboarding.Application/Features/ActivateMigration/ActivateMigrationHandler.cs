@@ -12,14 +12,15 @@ namespace LivreWatt.Onboarding.Application.Features.ActivateMigration;
 public sealed class ActivateMigrationHandler(
     IMigrationRequestRepository requests,
     IUnitOfWork unitOfWork,
-    TimeProvider clock) : ICommandHandler<ActivateMigrationCommand>
+    TimeProvider clock,
+    ICurrentUser currentUser) : ICommandHandler<ActivateMigrationCommand>
 {
     public async Task Handle(ActivateMigrationCommand command, CancellationToken ct = default)
     {
         var request = await requests.GetByIdAsync(command.MigrationId, ct)
             ?? throw new NotFoundException($"Pedido de migração {command.MigrationId} não encontrado.");
 
-        request.Activate(clock.GetUtcNow());
+        request.Activate(clock.GetUtcNow(), currentUser.Actor);
 
         await unitOfWork.SaveChangesAsync(ct);
     }
