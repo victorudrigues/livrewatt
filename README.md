@@ -126,6 +126,7 @@ Toda escolha cobra um preço. Estas são as principais:
 | Dependências montadas na Api (composition root) | As camadas internas não conhecem o contêiner de injeção, e uma feature nova toca em um arquivo só | A Api referencia todas as camadas |
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+| Keycloak como provedor de identidade, configurado por um realm versionado | Login, senha, bloqueio e perfis prontos, e o realm sobe igual em qualquer máquina | Mais um container para operar, e em produção ele exige banco próprio, TLS e atualizações |
 
 > Para o volume deste projeto, um monólito modular bastaria. A divisão em serviços é proposital, para exercitar mensageria, consistência eventual e observabilidade.
 
@@ -136,7 +137,7 @@ Toda escolha cobra um preço. Estas são as principais:
 | Back-end | .NET 10, ASP.NET Core, YARP, EF Core, Rebus |
 | Dados e mensageria | SQL Server, MongoDB, RabbitMQ |
 | Front-end | Angular |
-| Segurança | Microsoft Entra ID |
+| Segurança | Keycloak (OpenID Connect), JwtBearer |
 | Qualidade e operação | xUnit, Testcontainers, OpenTelemetry, Docker, GitHub Actions |
 
 ## 📂 Organização
@@ -178,6 +179,7 @@ livrewatt/
 │       ├── LivreWatt.Onboarding.Tests              testes unitários do domínio
 │       └── LivreWatt.Onboarding.IntegrationTests   fluxos completos com SQL Server e RabbitMQ em containers
 ├── docker-compose.yml  infraestrutura local
+├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway)
 └── global.json         fixa o SDK do .NET 10
 ```
 
@@ -206,7 +208,7 @@ dotnet test onboarding/test/LivreWatt.Onboarding.Tests
 # todos os testes, incluindo os de integração (precisam do Docker rodando)
 dotnet test onboarding
 
-# subir RabbitMQ, SQL Server e MongoDB
+# subir RabbitMQ, SQL Server, MongoDB e Keycloak (http://localhost:8080)
 cp .env.example .env        # no cmd do Windows: copy .env.example .env
 docker compose up -d
 ```

@@ -21,6 +21,25 @@ services:
     ports: ["27017:27017"]
     volumes: ["mongo-data:/data/db"]
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.5
+    command: ["start-dev", "--import-realm"]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      KC_HOSTNAME: http://localhost:8080
+      KC_HEALTH_ENABLED: "true"
+      LIVREWATT_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
+      LIVREWATT_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?defina KEYCLOAK_DEV_USER_PASSWORD no .env}
+    volumes: ["./identity/keycloak/realm-dev:/opt/keycloak/data/import:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '\"status\": \"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
 volumes:
   rabbitmq-data:
   sqlserver-data:

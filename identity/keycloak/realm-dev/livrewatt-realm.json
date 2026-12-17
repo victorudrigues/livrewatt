@@ -1,0 +1,140 @@
+{
+  "realm": "livrewatt",
+  "displayName": "LivreWatt",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": false,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "accessTokenLifespan": 300,
+  "accessCodeLifespan": 60,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "passwordPolicy": "length(12) and notUsername and notEmail",
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "leitura",
+        "description": "Consulta pedidos de migracao e acordos comerciais."
+      },
+      {
+        "name": "operador",
+        "description": "Opera o ciclo de migracao: solicita, valida, registra CCV e ativa."
+      },
+      {
+        "name": "gestor",
+        "description": "Tudo do operador, mais rejeitar e cancelar (estados finais)."
+      }
+    ]
+  },
+  "scopeMappings": [
+    {
+      "client": "livrewatt-gateway",
+      "roles": ["leitura", "operador", "gestor"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "livrewatt-gateway",
+      "name": "LivreWatt Gateway (BFF)",
+      "description": "Cliente confidencial. O gateway faz o login OIDC e guarda os tokens no servidor; o navegador recebe so o cookie de sessao.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${LIVREWATT_GATEWAY_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "frontchannelLogout": false,
+      "redirectUris": ["https://localhost:5001/signin-oidc"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://localhost:5001/signout-callback-oidc",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "use.refresh.tokens": "true"
+      },
+      "defaultClientScopes": ["acr", "profile", "roles", "basic"],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "audience-livrewatt-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "livrewatt-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true",
+            "lightweight.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "leitura",
+      "email": "leitura@livrewatt.example",
+      "emailVerified": true,
+      "firstName": "Usuario",
+      "lastName": "Leitura",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${LIVREWATT_DEV_USER_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["leitura"]
+    },
+    {
+      "username": "operador",
+      "email": "operador@livrewatt.example",
+      "emailVerified": true,
+      "firstName": "Usuario",
+      "lastName": "Operador",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${LIVREWATT_DEV_USER_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["operador"]
+    },
+    {
+      "username": "gestor",
+      "email": "gestor@livrewatt.example",
+      "emailVerified": true,
+      "firstName": "Usuario",
+      "lastName": "Gestor",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${LIVREWATT_DEV_USER_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["gestor"]
+    }
+  ]
+}
