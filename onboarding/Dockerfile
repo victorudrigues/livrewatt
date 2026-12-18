@@ -15,7 +15,7 @@ COPY building-blocks/src/ building-blocks/src/
 COPY onboarding/src/ onboarding/src/
 RUN dotnet publish onboarding/src/LivreWatt.Onboarding.Api/LivreWatt.Onboarding.Api.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app ./
 USER $APP_UID
