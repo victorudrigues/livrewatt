@@ -1,6 +1,6 @@
 # Contexto: raiz do repositório, porque o serviço referencia os building blocks.
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 # Só os .csproj antes do restore: a camada de pacotes é reaproveitada enquanto eles não mudarem.
 COPY building-blocks/src/LivreWatt.BuildingBlocks.Messaging/*.csproj building-blocks/src/LivreWatt.BuildingBlocks.Messaging/
