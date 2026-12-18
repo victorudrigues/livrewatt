@@ -4,6 +4,7 @@ using LivreWatt.BuildingBlocks.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -21,6 +22,12 @@ public static class BffAuthenticationExtensions
             .Bind(configuration.GetSection(OidcSettings.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        // Em memória basta para uma instância. Com mais de uma, troque por um cache distribuído
+        // (Redis): o aviso de logout chega a uma instância só.
+        services.AddDistributedMemoryCache();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<SessionRevocations>();
 
         services.AddAuthentication(options =>
             {
@@ -41,6 +48,22 @@ public static class BffAuthenticationExtensions
                 options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
                 options.SlidingExpiration = true;
                 options.Events.OnSigningOut = context => context.HttpContext.RevokeRefreshTokenAsync();
+
+                // Sessão encerrada no Keycloak (back-channel logout): o cookie deixa de valer já na
+                // próxima requisição, em vez de esperar o access token vencer.
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var revocations = context.HttpContext.RequestServices.GetRequiredService<SessionRevocations>();
+                    if (context.Principal is null
+                        || !await revocations.IsRevokedAsync(context.Principal, context.Properties.IssuedUtc, context.HttpContext.RequestAborted))
+                        return;
+
+                    context.RejectPrincipal();
+                    // Apaga o cookie direto: SignOutAsync tentaria revogar um refresh token que o
+                    // Keycloak já descartou.
+                    context.Options.CookieManager.DeleteCookie(
+                        context.HttpContext, context.Options.Cookie.Name!, context.Options.Cookie.Build(context.HttpContext));
+                };
             })
             .AddOpenIdConnect();
 

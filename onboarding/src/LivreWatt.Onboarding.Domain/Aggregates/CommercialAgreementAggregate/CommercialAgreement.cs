@@ -11,6 +11,12 @@ namespace LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
 // do período dá a energia contratada, base da apuração de consumo mais adiante.
 public sealed class CommercialAgreement
 {
+    // Formato das colunas (decimal(18,6) e decimal(18,2)). As regras abaixo usam os mesmos
+    // números: valor fora do formato vira 400 aqui, e não estouro ou arredondamento no banco.
+    public const int AmountPrecision = 18;
+    public const int VolumeScale = 6;
+    public const int PriceScale = 2;
+
     public Guid Id { get; private set; }
     public string ConsumerUnitCode { get; private set; }
     public DateOnly StartDate { get; private set; }
@@ -65,8 +71,16 @@ public sealed class CommercialAgreement
         if (contractedAverageMw <= 0)
             throw new DomainException("O volume contratado deve ser maior que zero.");
 
+        if (!FitsColumn(contractedAverageMw, VolumeScale))
+            throw new DomainException(
+                $"O volume contratado tem no máximo {AmountPrecision - VolumeScale} dígitos inteiros e {VolumeScale} casas decimais.");
+
         if (pricePerMwh <= 0)
             throw new DomainException("O preço por MWh deve ser maior que zero.");
+
+        if (!FitsColumn(pricePerMwh, PriceScale))
+            throw new DomainException(
+                $"O preço por MWh tem no máximo {AmountPrecision - PriceScale} dígitos inteiros e {PriceScale} casas decimais.");
 
         return new CommercialAgreement(
             Guid.NewGuid(),
@@ -76,5 +90,16 @@ public sealed class CommercialAgreement
             contractedAverageMw,
             pricePerMwh,
             createdBy);
+    }
+
+    // Cabe em decimal(AmountPrecision, scale): parte inteira menor que 10^(precisão - escala) e
+    // nenhuma casa além da escala (1,50 com escala 2 cabe; 1,505 não).
+    private static bool FitsColumn(decimal value, int scale)
+    {
+        var integerLimit = 1m;
+        for (var i = 0; i < AmountPrecision - scale; i++)
+            integerLimit *= 10;
+
+        return Math.Abs(decimal.Truncate(value)) < integerLimit && decimal.Round(value, scale) == value;
     }
 }

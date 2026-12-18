@@ -18,8 +18,8 @@ public sealed class CommercialAgreementConfiguration : IEntityTypeConfiguration<
 
         // Sem precisão explícita o EF avisa e o SQL Server arredonda sem aviso.
         // O volume tem 6 casas decimais, a mesma precisão com que a CCEE registra o MW médio.
-        builder.Property(x => x.ContractedAverageMw).HasPrecision(18, 6);
-        builder.Property(x => x.PricePerMwh).HasPrecision(18, 2);
+        builder.Property(x => x.ContractedAverageMw).HasPrecision(CommercialAgreement.AmountPrecision, CommercialAgreement.VolumeScale);
+        builder.Property(x => x.PricePerMwh).HasPrecision(CommercialAgreement.AmountPrecision, CommercialAgreement.PriceScale);
         builder.Property(x => x.CreatedById).HasMaxLength(Actor.IdMaxLength).IsRequired();
         builder.Property(x => x.CreatedByName).HasMaxLength(Actor.NameMaxLength).IsRequired();
 

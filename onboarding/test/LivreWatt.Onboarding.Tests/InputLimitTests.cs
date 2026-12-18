@@ -62,4 +62,34 @@ public class InputLimitTests
         Assert.Equal(MigrationStatus.Requested, request.Status);
         Assert.Single(request.History);
     }
+
+    private static CommercialAgreement Agreement(decimal volume, decimal price)
+        => CommercialAgreement.Create("UC-001", Today, Today.AddMonths(12), volume, price, By);
+
+    [Theory]
+    [InlineData("999999999999.999999", "1")]   // maior volume que cabe em decimal(18,6)
+    [InlineData("0.000001", "1")]              // menor casa decimal do volume
+    [InlineData("1", "9999999999999999.99")]   // maior preço que cabe em decimal(18,2)
+    [InlineData("1.500000", "250.50")]         // zeros à direita não contam como casa extra
+    public void Volume_e_preco_no_formato_da_coluna_sao_aceitos(string volume, string price)
+    {
+        var agreement = Agreement(decimal.Parse(volume, System.Globalization.CultureInfo.InvariantCulture),
+            decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.True(agreement.ContractedAverageMw > 0);
+    }
+
+    [Theory]
+    [InlineData("1000000000000", "1", "O volume contratado tem no máximo 12 dígitos inteiros e 6 casas decimais.")]
+    [InlineData("0.0000001", "1", "O volume contratado tem no máximo 12 dígitos inteiros e 6 casas decimais.")]
+    [InlineData("1", "10000000000000000", "O preço por MWh tem no máximo 16 dígitos inteiros e 2 casas decimais.")]
+    [InlineData("1", "250.505", "O preço por MWh tem no máximo 16 dígitos inteiros e 2 casas decimais.")]
+    public void Volume_ou_preco_fora_do_formato_da_coluna_e_recusado(string volume, string price, string message)
+    {
+        var ex = Assert.Throws<DomainException>(() => Agreement(
+            decimal.Parse(volume, System.Globalization.CultureInfo.InvariantCulture),
+            decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture)));
+
+        Assert.Equal(message, ex.Message);
+    }
 }

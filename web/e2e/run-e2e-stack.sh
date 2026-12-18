@@ -55,6 +55,18 @@ ok "nome vindo do token aparece no topo" 'ab get text body | grep -q "Usuario Ge
 ok "nenhum token fica acessível ao JavaScript" '[ "$(ab eval "document.cookie")" = "\"\"" ] && [ "$(ab eval "JSON.stringify(Object.keys(localStorage)).concat(JSON.stringify(Object.keys(sessionStorage)))")" = "\"[][]\"" ]'
 ab screenshot "$SHOTS/02-lista-gestor.png" >/dev/null
 ok "corpo acima de 64 KB é recusado pelo gateway (413)" '[ "$(ab eval "fetch(\"/api/onboarding/migrations\", {method:\"POST\", headers:{\"X-CSRF\":\"1\",\"Content-Type\":\"application/json\"}, body: JSON.stringify({consumerUnitCode: \"x\".repeat(70000), migrationDate: \"2027-06-01\"})}).then(r => r.status)")" = "413" ]'
+# Sessão encerrada pelo admin do Keycloak: o aviso chega ao gateway por back-channel logout e
+# o cookie deixa de valer na hora. Precisa da senha do admin; sem ela, a verificação é pulada.
+if [ -n "$KC_ADMIN_PASSWORD" ]; then
+  KC=${KC:-http://localhost:8080}
+  ADMIN_TOKEN=$(curl -s --noproxy '*' -d grant_type=password -d client_id=admin-cli -d username=admin --data-urlencode "password=$KC_ADMIN_PASSWORD" "$KC/realms/master/protocol/openid-connect/token" | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+  GESTOR_ID=$(curl -s --noproxy '*' -H "Authorization: Bearer $ADMIN_TOKEN" "$KC/admin/realms/livrewatt/users?username=gestor&exact=true" | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["id"])')
+  curl -s --noproxy '*' -o /dev/null -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "$KC/admin/realms/livrewatt/users/$GESTOR_ID/logout"; sleep 2
+  ok "sessão encerrada no Keycloak deixa de valer no gateway na hora (back-channel logout)" '[ "$(ab eval "fetch(\"/bff/user\", {headers:{\"X-CSRF\":\"1\"}}).then(r => r.status)")" = "401" ]'
+  login gestor
+else
+  echo "SKIP back-channel logout (defina KC_ADMIN_PASSWORD para verificar)"
+fi
 
 ab open "$BASE/migrations/new" >/dev/null; sleep 2
 filln 'textbox "Unidade consumidora"' "UC-STACK-A$RUN"

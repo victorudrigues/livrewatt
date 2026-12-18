@@ -133,6 +133,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Formulário de usuário e senha no Keycloak, com tema próprio que continua a animação da entrada | A senha nunca passa pelo app, e o login ainda parece parte do LivreWatt | Um tema para manter a cada atualização do Keycloak |
 | Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | Atrás de um proxy, o endereço dele precisa estar em `ForwardedHeaders`, senão o limite por IP vê só o proxy |
 | Cabeçalhos `X-Forwarded-*` aceitos só de proxies conhecidos, corpo limitado a 64 KB e tamanho dos campos validado no domínio | Ninguém forja o próprio IP ou o esquema, e entrada grande demais vira 413 ou 400 em vez de 500 | A lista de proxies é configuração de cada ambiente |
+| Sessão encerrada no Keycloak avisada ao gateway por back-channel logout | Usuário derrubado pelo administrador perde o acesso na próxima requisição, e não quando o token vencer | O Keycloak precisa alcançar o gateway, e com mais de uma instância a lista de sessões encerradas vai para um cache compartilhado |
 | Aplicação com login próprio no banco e chaves de sessão num volume | O `sa` fica só para administração, e recriar o gateway não derruba quem está logado | Mais um passo na subida (`sqlserver-init`) e um volume para guardar |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
@@ -255,6 +256,8 @@ O gateway é o BFF: faz o login com o Keycloak, guarda os tokens no servidor e e
 ```bash
 dotnet user-secrets set "Oidc:ClientSecret" "<KEYCLOAK_GATEWAY_CLIENT_SECRET do .env>" --project api-gateway/src/LivreWatt.ApiGateway
 ```
+
+Com o gateway no `dotnet run`, o Keycloak (no Docker) avisa os logouts em outro endereço. Ponha no `.env` a linha `KEYCLOAK_GATEWAY_BACKCHANNEL_LOGOUT_URL=http://host.docker.internal:5000/bff/backchannel-logout` antes de subir o Keycloak.
 
 Suba o Keycloak, a API e o gateway, cada um em um terminal:
 

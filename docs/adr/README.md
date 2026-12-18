@@ -12,3 +12,4 @@ descartadas e as consequências. Uma decisão substituída não é apagada: ganh
 | [0004](0004-portoes-de-qualidade-no-ci.md) | Portões de qualidade no CI | Aceita |
 | [0005](0005-tela-de-entrada-e-tema-do-keycloak.md) | Tela de entrada no app, usuário e senha só no Keycloak | Aceita |
 | [0006](0006-endurecimento-e-prontidao-para-producao.md) | Endurecimento do ambiente local e o que falta para produção | Aceita |
+| [0007](0007-encerramento-da-sessao-pelo-keycloak.md) | Sessão encerrada no Keycloak cai no gateway (back-channel logout) | Aceita |

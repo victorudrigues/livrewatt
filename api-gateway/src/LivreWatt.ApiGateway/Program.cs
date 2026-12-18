@@ -12,6 +12,7 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 });
 
 builder.Services.AddGatewayDataProtection(builder.Configuration);
+builder.Services.AddProblemDetails();
 builder.Services.AddBffAuthentication(builder.Configuration);
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
@@ -24,6 +25,10 @@ var app = builder.Build();
 
 // Primeiro de todos: esquema e IP corretos antes de qualquer decisão que dependa deles.
 app.UseForwardedHeaders();
+// Erro não tratado sai como ProblemDetails genérico, em qualquer ambiente: sem pilha, cabeçalhos
+// nem cookies na resposta. O detalhe fica no log.
+app.UseExceptionHandler();
+app.UseMiddleware<SecurityEventLoggingMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 if (!app.Environment.IsDevelopment())
@@ -46,6 +51,7 @@ app.UseMiddleware<UserAccessTokenMiddleware>();
 
 app.MapHealthChecks("/health");
 app.MapBffEndpoints();
+app.MapBackChannelLogout();
 app.MapReverseProxy();
 app.MapFallbackToFile("{*path:regex(^(?!api/|bff/).*$)}", "index.html");
 

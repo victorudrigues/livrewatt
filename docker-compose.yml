@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:4-management
+    image: rabbitmq:4.4.2-management
     hostname: rabbitmq
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     environment:
@@ -15,7 +15,7 @@ services:
       start_period: 20s
 
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     ports: ["127.0.0.1:1433:1433"]
     environment:
       ACCEPT_EULA: "Y"
@@ -31,7 +31,7 @@ services:
 
   # Roda uma vez e sai: cria o login da aplicação com a senha do .env (o sa fica só para administração).
   sqlserver-init:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-S", "sqlserver", "-U", "sa", "-C", "-b", "-i", "/init/app-user.sql"]
     environment:
       # Senhas pelo ambiente, não pela linha de comando, que aparece na lista de processos.
@@ -43,7 +43,7 @@ services:
     restart: "no"
 
   mongo:
-    image: mongo:8
+    image: mongo:8.3.13
     ports: ["127.0.0.1:27017:27017"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: dev
@@ -64,6 +64,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       LIVREWATT_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
       LIVREWATT_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?defina KEYCLOAK_DEV_USER_PASSWORD no .env}
+      # Para onde o Keycloak avisa que uma sessão terminou (back-channel logout). Com o gateway no
+      # dotnet run, fora do compose, use http://host.docker.internal:5000/bff/backchannel-logout.
+      LIVREWATT_GATEWAY_BACKCHANNEL_LOGOUT_URL: ${KEYCLOAK_GATEWAY_BACKCHANNEL_LOGOUT_URL:-http://gateway:8080/bff/backchannel-logout}
     volumes:
       - ./identity/keycloak/realm-dev:/opt/keycloak/data/import:ro
       - ./identity/keycloak/themes/livrewatt:/opt/keycloak/themes/livrewatt:ro

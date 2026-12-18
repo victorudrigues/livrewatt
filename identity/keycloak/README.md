@@ -77,6 +77,7 @@ Não há `email` no token (minimização de dados) nem perfis do sistema como `o
 | Access token de 5 min e refresh token com rotação (`revokeRefreshToken`) | reduz o valor de um token roubado; reusar um refresh token derruba a cadeia |
 | Bloqueio por força bruta (5 falhas) | desacelera adivinhação de senha |
 | Auto-cadastro desligado, política de senha `length(12)` | o back-office é para funcionários: quem cria usuários é o administrador |
+| *Back-channel logout* para `${LIVREWATT_GATEWAY_BACKCHANNEL_LOGOUT_URL}` | sessão encerrada no Keycloak (admin derrubando o usuário, logout em outro cliente) deixa de valer no gateway na próxima requisição (ADR 0007) |
 | Segredo e senhas por `${VARIÁVEL}` | o JSON não contém segredo; os valores vêm do `.env` (recurso de placeholders do `--import-realm`) |
 
 ## Verificação
@@ -92,6 +93,20 @@ testes de integração do Onboarding.
 Conferência rápida depois de subir: abra
 <http://localhost:8080/realms/livrewatt/.well-known/openid-configuration> e confira que o `issuer` é
 `http://localhost:8080/realms/livrewatt`.
+
+## Operação: trocar a senha de alguém
+
+Redefinir a senha pelo console (*Users > usuário > Credentials > Reset password*) **não encerra a
+sessão** que já está aberta. Foi verificado no Keycloak 26.7.5: depois do `reset-password`, a sessão
+do usuário continuou ativa e o gateway seguiu respondendo 200 (ADR 0007).
+
+Quando a troca for por suspeita de acesso indevido, ou por desligamento, faça também:
+
+1. Na aba *Sessions* do mesmo usuário, clique em *Sign out*.
+2. Confira que a aba ficou vazia.
+
+O *Sign out* dispara o back-channel logout, e o gateway recusa o cookie dessa pessoa já na
+requisição seguinte. Para tirar o acesso de vez, desligue também *Enabled* na aba *Details*.
 
 ## O que não vai para produção
 

@@ -25,11 +25,19 @@ Resolvido agora:
   e o limite por IP enxergaria só o proxy. Aceitar o cabeçalho de qualquer um seria pior:
   o cliente escolheria o próprio IP e escaparia do limite.
 - **Tamanho da entrada.** Gateway e Onboarding recusam corpo acima de 64 KB (413). O domínio
-  valida o código da unidade consumidora (até 40 caracteres) e o motivo da mudança de estado
-  (até 500), com as mesmas constantes usadas no mapeamento do EF: antes, um valor maior
-  chegava ao banco e voltava como 500.
+  valida o código da unidade consumidora (até 40 caracteres), o motivo da mudança de estado
+  (até 500) e o formato de volume e preço do acordo (`decimal(18,6)` e `decimal(18,2)`), com as
+  mesmas constantes usadas no mapeamento do EF: antes, um valor maior chegava ao banco e
+  voltava como 500, ou era arredondado sem aviso.
 - **Retorno do login inválido.** Um `/signin-oidc` com state vencido, link reaproveitado ou
   acesso negado volta para a entrada com aviso, em vez de uma página de erro.
+- **Erro sem detalhe interno.** O gateway responde a exceção não tratada com ProblemDetails
+  genérico em qualquer ambiente. Em Development, sem isso, a página de exceção do ASP.NET Core
+  mostrava pilha, cabeçalhos e cookies.
+- **Recusas no log.** Todo 401, 403 e 429 do gateway vira um evento de log com o mesmo formato
+  (`EventId` 4001, sem a query string), pronto para um coletor contar e alertar. O 401 da
+  pergunta "quem está logado?" antes do login fica de fora, porque é resposta normal.
+- **Sessão encerrada no Keycloak cai no gateway** (back-channel logout, ADR 0007).
 - **Dependabot** semanal para NuGet, npm, SDK do .NET, imagens Docker e actions. Cada PR
   passa pelo mesmo CI da ADR 0004.
 - **Chaves do Data Protection** num volume (`gateway-keys`) e com nome de aplicação fixo:
@@ -56,8 +64,12 @@ Fica para quando houver ambiente de produção:
 - **Segredos em cofre** (Key Vault ou equivalente), não em `.env`.
 - **Backup com restauração testada** do SQL Server e do MongoDB, com retenção definida.
   Backup que nunca foi restaurado não conta.
-- **Monitoramento.** Hoje há só health checks. Faltam logs centralizados, métricas e alertas
-  (login com falha em sequência, 5xx, fila parada).
+- **Monitoramento.** Os eventos de recusa já saem no log do gateway. Faltam coletor central,
+  métricas e alertas (rajada de 401 de um IP, login com falha em sequência no Keycloak, 5xx,
+  fila parada).
+- **Limite por IP no login.** O login acontece no Keycloak, fora do gateway. Ele bloqueia por
+  usuário (5 falhas), mas não por IP, e esse bloqueio pode ser usado para travar a conta de
+  alguém. O limite por IP vai no proxy em frente ao Keycloak.
 
 ## Alternativas descartadas
 

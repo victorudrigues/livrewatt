@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 
 namespace LivreWatt.ApiGateway.Tests;
 
@@ -13,6 +14,11 @@ namespace LivreWatt.ApiGateway.Tests;
 public sealed class GatewayFactory : WebApplicationFactory<Program>
 {
     public const string AuthorizationEndpoint = "https://idp.test/realms/livrewatt/protocol/openid-connect/auth";
+    public const string Issuer = "https://idp.test/realms/livrewatt";
+    public const string ClientId = "livrewatt-gateway";
+
+    // Chave do "realm" de teste: assina os logout tokens que os testes enviam.
+    public static readonly RsaSecurityKey SigningKey = new(System.Security.Cryptography.RSA.Create(2048)) { KeyId = "chave-de-teste" };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -31,6 +37,7 @@ public sealed class GatewayFactory : WebApplicationFactory<Program>
                     TokenEndpoint = "https://idp.test/realms/livrewatt/protocol/openid-connect/token",
                     EndSessionEndpoint = "https://idp.test/realms/livrewatt/protocol/openid-connect/logout"
                 };
+                configuration.SigningKeys.Add(SigningKey);
                 options.Configuration = configuration;
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
             }));
