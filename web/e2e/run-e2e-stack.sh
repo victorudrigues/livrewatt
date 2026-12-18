@@ -17,9 +17,9 @@ mkdir -p "$SHOTS"
 login() {
   ab open "$BASE/" >/dev/null; sleep 2
   clickn 'button "Entrar"'; sleep 3
-  filln 'textbox "Username or email"' "$1"
-  filln 'textbox "Password"' "$E2E_PASSWORD"
-  clickn 'button "Sign In"'; sleep 4
+  filln 'textbox "Usuário ou e-mail"' "$1"
+  filln 'textbox "Senha"' "$E2E_PASSWORD"
+  clickn 'button "Entrar"'; sleep 4
 }
 logout() { clickn 'button "Sair"'; sleep 4; }
 create() {
@@ -37,6 +37,14 @@ clickn 'button "Entrar"'; sleep 3
 ok "Entrar leva à página de login do Keycloak" 'ab get url | grep -q "localhost:8080/realms/livrewatt/"'
 ok "a URL de login não carrega segredo nem token" '! ab get url | grep -E -q "client_secret|access_token|id_token"'
 ab screenshot "$SHOTS/01-login-keycloak.png" >/dev/null
+ok "a página de acesso usa o tema do LivreWatt em português" 'ab get text body | grep -q "Entre com a sua conta da empresa"'
+filln 'textbox "Usuário ou e-mail"' "gestor"; filln 'textbox "Senha"' "senha-errada"; clickn 'button "Entrar"'; sleep 3
+ok "senha errada mostra o erro em português e continua no Keycloak" 'ab get text body | grep -q "Usuário ou senha incorretos" && ab get url | grep -q "localhost:8080"'
+
+ab close >/dev/null 2>&1; ab open "$BASE/" >/dev/null; sleep 2
+ok "o condutor fica na altura do botão Entrar, mesmo sob a CSP" '[ "$(ab eval "(() => { const b = document.querySelector(\".entry-enter\").getBoundingClientRect(); const w = document.querySelector(\".entry-wire\").getBoundingClientRect(); return Math.abs((b.top + b.height / 2) - w.top) < 4; })()")" = "true" ]'
+ab press Enter >/dev/null; sleep 3
+ok "Enter na tela de entrada leva à página de acesso" 'ab get url | grep -q "localhost:8080/realms/livrewatt/"'
 
 # 2. Gestor: login real, criação, transições e histórico com autor
 login gestor

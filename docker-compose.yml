@@ -51,7 +51,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       LIVREWATT_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
       LIVREWATT_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?defina KEYCLOAK_DEV_USER_PASSWORD no .env}
-    volumes: ["./identity/keycloak/realm-dev:/opt/keycloak/data/import:ro"]
+    volumes:
+      - ./identity/keycloak/realm-dev:/opt/keycloak/data/import:ro
+      - ./identity/keycloak/themes/livrewatt:/opt/keycloak/themes/livrewatt:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '\"status\": \"UP\"' <&3"]
       interval: 10s

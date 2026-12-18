@@ -1,6 +1,10 @@
 {
   "realm": "livrewatt",
   "displayName": "LivreWatt",
+  "loginTheme": "livrewatt",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,

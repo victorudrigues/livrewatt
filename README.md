@@ -130,6 +130,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Sistema inteiro no docker compose, com migration na partida só ali | Um comando sobe tudo para quem quer avaliar o projeto | Duas formas de rodar localmente, e em produção a migration continua sendo passo do deploy |
 | Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
 | Front servido pelo gateway, com CSS e fontes só da própria origem | Sem CORS, cookie `SameSite` sem exceções e CSP estrita valendo também para a tela | Front e gateway são publicados juntos |
+| Formulário de usuário e senha no Keycloak, com tema próprio que continua a animação da entrada | A senha nunca passa pelo app, e o login ainda parece parte do LivreWatt | Um tema para manter a cada atualização do Keycloak |
 | Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | O limite por IP de anônimos só é confiável com os cabeçalhos de proxy configurados |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
@@ -189,7 +190,7 @@ livrewatt/
 │       ├── LivreWatt.Onboarding.Tests              testes unitários do domínio
 │       └── LivreWatt.Onboarding.IntegrationTests   fluxos completos com SQL Server e RabbitMQ em containers
 ├── docker-compose.yml  sistema local completo: infraestrutura, Keycloak, Onboarding e gateway
-├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway)
+├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway) e tema de login
 ├── web/                front Angular: login, lista, detalhe com histórico e novo pedido
 ├── Directory.Build.props  auditoria de pacotes vulneráveis em todos os projetos
 └── global.json         fixa o SDK do .NET 10

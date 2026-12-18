@@ -17,7 +17,7 @@ mkdir -p "$SHOTS"
 
 login() {
   ab open "$BASE/" >/dev/null; sleep 1
-  clickn 'button "Entrar"' && sleep 1 && clickn "button \"Entrar como $1\"" && sleep 2
+  clickn 'button "Entrar"' && sleep 2 && clickn "button \"Entrar como $1\"" && sleep 2
 }
 
 # 1. Entrada sem sessão
@@ -26,7 +26,7 @@ ok "entrada mostra o botão Entrar sem sessão" '[ -n "$(ref "button \"Entrar\""
 ab screenshot "$SHOTS/01-entrada.png" >/dev/null
 ab open "$BASE/migrations" >/dev/null; sleep 1
 ok "rota protegida sem sessão volta à entrada guardando o destino" 'ab get url | grep -q "returnUrl=%2Fmigrations"'
-clickn 'button "Entrar"'; sleep 1
+clickn 'button "Entrar"'; sleep 2
 ok "Entrar leva ao login preservando o destino" 'ab get url | grep -q "/bff/login?returnUrl=%2Fmigrations"'
 
 # 2. Gestor: lista, filtro, criação, transições, histórico com autor

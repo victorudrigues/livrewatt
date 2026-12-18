@@ -21,6 +21,17 @@ O container não tem volume: cada `docker compose up` cria um Keycloak novo a pa
 mudar algo, edite o JSON e recrie o container (`docker compose rm -sf keycloak` e depois `up -d`). A
 importação é ignorada quando o realm já existe, então mudanças feitas só pelo console somem na recriação.
 
+## Tema de login
+
+A página de usuário e senha é do Keycloak, com o tema `themes/livrewatt` (herda as páginas do tema
+`base` e troca só o visual e alguns textos em português). Ela começa no mesmo quadro em que termina a
+animação da tela de entrada do app: fundo âmbar e a folha com o formulário. Assim o login parece parte
+do LivreWatt, mas a senha é digitada só no Keycloak (ADR 0005).
+
+O compose monta a pasta como somente leitura e o `start-dev` não guarda os temas em cache: basta
+recarregar a página depois de editar o CSS ou as mensagens. Em produção o tema vai dentro da imagem
+do Keycloak, e não por volume.
+
 ## Usuários de teste
 
 A senha dos três é o valor de `KEYCLOAK_DEV_USER_PASSWORD`.

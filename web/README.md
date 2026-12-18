@@ -22,3 +22,10 @@ Chrome do sistema (`AGENT_BROWSER_EXECUTABLE_PATH`, padrão `/usr/bin/google-chr
 | `E2E_PASSWORD=... npm run e2e:stack` | sistema real: Keycloak, gateway e Onboarding no ar. `E2E_PASSWORD` é a senha dos usuários de desenvolvimento (`KEYCLOAK_DEV_USER_PASSWORD` do `.env`); `BASE` muda o endereço (padrão `http://localhost:5000`) |
 
 As telas ficam em `e2e/shots` e `e2e/shots-stack`, fora do Git.
+
+## Fonte
+
+A Archivo vem do pacote `@fontsource-variable/archivo` e é servida pelo próprio sistema, sem
+servidor externo. Ela é distribuída sob a SIL Open Font License 1.1, que exige o aviso de
+copyright e a licença junto de cada cópia da fonte. Por isso `public/licenses/archivo/OFL.txt` vai
+no build, e o tema do Keycloak leva o seu em `resources/fonts/OFL.txt`. Os dois não podem ser apagados.

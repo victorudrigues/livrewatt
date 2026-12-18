@@ -1,42 +1,51 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SessionService, safeReturnUrl } from '../core/session.service';
 
+// Duração do deslize até a tela ficar só com o fundo âmbar. O tema do Keycloak começa nesse
+// mesmo quadro, então a ida para a página de acesso parece continuação da animação.
+const TRANSITION_MS = 850;
+
 @Component({
   selector: 'app-entry',
+  host: { '[class.closing]': 'closing()', '(document:keydown.enter)': 'onEnterKey($event)' },
   template: `
     <div class="entry">
-      <section class="entry-copy" aria-labelledby="entry-title">
-        <h1 id="entry-title" class="wordmark">LivreWatt</h1>
-        <p class="lede">Acompanhe cada unidade consumidora do pedido de migração até a ativação no mercado livre.</p>
+      @for (step of steps; track step.name) {
+        <div class="entry-band" aria-hidden="true">
+          <span class="entry-wire"></span>
+          <svg class="entry-switch" viewBox="0 0 90 60">
+            <rect class="gap" x="8" y="20" width="74" height="20" />
+            <circle cx="14" cy="30" r="6" /><circle cx="76" cy="30" r="6" />
+            <line class="blade" x1="14" y1="30" x2="72" y2="30" />
+          </svg>
+          <p class="entry-step"><b>{{ step.name }}</b><small>{{ step.detail }}</small></p>
+        </div>
+      }
 
-        @if (checking()) {
-          <p role="status">Verificando sua sessão…</p>
-        } @else {
+      <main class="entry-goal">
+        <span class="entry-lead" aria-hidden="true"></span>
+        <svg class="entry-switch" viewBox="0 0 90 60" aria-hidden="true">
+          <rect class="gap" x="8" y="20" width="74" height="20" />
+          <circle cx="14" cy="30" r="6" /><circle cx="76" cy="30" r="6" />
+          <line class="blade" x1="14" y1="30" x2="72" y2="30" />
+        </svg>
+        <span class="entry-feed" aria-hidden="true"></span>
+
+        <section class="entry-copy" #copy aria-labelledby="entry-title">
+          <h1 id="entry-title" class="wordmark">LivreWatt</h1>
+          <p class="lede">Acompanhe cada unidade consumidora do pedido de migração até a ativação no mercado livre.</p>
           @if (failed()) {
             <div class="notice notice-error" role="alert">Não foi possível falar com o servidor. Tente entrar de novo.</div>
           }
-          <button type="button" class="btn btn-primary" (click)="enter()">Entrar</button>
+          <button #enterButton type="button" class="entry-enter" (click)="enter()" [disabled]="checking() || closing()">
+            {{ checking() ? 'Verificando sua sessão…' : 'Entrar' }}
+          </button>
           <p class="fineprint">Você vai digitar usuário e senha na página de acesso da empresa. O LivreWatt nunca vê a sua senha.</p>
-        }
-      </section>
+        </section>
 
-      <div class="entry-diagram">
-        <svg viewBox="0 0 560 360" role="img" aria-labelledby="diagram-title diagram-desc">
-          <title id="diagram-title">Caminho da migração</title>
-          <desc id="diagram-desc">Diagrama unifilar: a unidade sai da distribuidora, passa pela validação e pela assinatura do CCV e chega ao mercado livre.</desc>
-          <path class="unifilar-line" d="M60 70 H500" />
-          <path class="unifilar-line energized" d="M60 70 V290 H500" />
-          @for (bus of buses; track bus.x) {
-            <rect class="unifilar-bus" [class.active]="bus.active" [attr.x]="bus.x - 5" y="250" width="10" height="80" rx="2" />
-            <text class="unifilar-label" [attr.x]="bus.x" y="232" text-anchor="middle">{{ bus.label }}</text>
-          }
-          <circle class="unifilar-bus" cx="60" cy="70" r="9" />
-          <text class="unifilar-label" x="80" y="58">Distribuidora</text>
-          <text class="unifilar-sub" x="80" y="96">mercado cativo</text>
-          <text class="unifilar-sub" x="500" y="350" text-anchor="end">mercado livre</text>
-        </svg>
-      </div>
+        <p class="entry-step" aria-hidden="true"><b>Ativo</b><small>no mercado livre</small></p>
+      </main>
     </div>
   `,
 })
@@ -44,15 +53,35 @@ export class EntryPage implements OnInit {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly copy = viewChild.required<ElementRef<HTMLElement>>('copy');
+  private readonly enterButton = viewChild.required<ElementRef<HTMLButtonElement>>('enterButton');
 
   protected readonly checking = signal(true);
   protected readonly failed = signal(false);
-  protected readonly buses = [
-    { x: 140, label: 'Solicitado', active: false },
-    { x: 260, label: 'Validado', active: false },
-    { x: 380, label: 'CCV', active: false },
-    { x: 490, label: 'Ativo', active: true },
+  protected readonly closing = signal(false);
+
+  // Etapas já concluídas no caminho até o mercado livre: cada uma é uma chave fechada.
+  protected readonly steps = [
+    { name: 'Solicitado', detail: 'pedido registrado' },
+    { name: 'Validado', detail: 'pela distribuidora' },
+    { name: 'CCV assinado', detail: 'representação na CCEE' },
   ];
+
+  constructor() {
+    // O condutor passa na altura do botão em qualquer tela. CSSOM, e não atributo style,
+    // para continuar dentro da CSP sem 'unsafe-inline'.
+    const align = () => {
+      const button = this.enterButton().nativeElement;
+      const center = button.getBoundingClientRect().top + button.offsetHeight / 2;
+      this.host.nativeElement.style.setProperty('--wire-y', `${Math.round(center)}px`);
+    };
+    afterNextRender(() => {
+      align();
+      new ResizeObserver(align).observe(this.copy().nativeElement);
+      window.addEventListener('resize', align, { passive: true });
+    });
+  }
 
   private returnUrl(): string {
     return safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl') ?? '/migrations');
@@ -71,7 +100,16 @@ export class EntryPage implements OnInit {
     this.checking.set(false);
   }
 
+  protected onEnterKey(event: Event): void {
+    // O Enter no próprio botão já dispara o clique; aqui só o atalho de fora dele.
+    if (event.target === this.enterButton().nativeElement) return;
+    this.enter();
+  }
+
   protected enter(): void {
-    this.session.login(this.returnUrl());
+    if (this.checking() || this.closing()) return;
+    this.closing.set(true);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => this.session.login(this.returnUrl()), reduced ? 0 : TRANSITION_MS);
   }
 }

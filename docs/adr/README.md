@@ -10,3 +10,4 @@ descartadas e as consequências. Uma decisão substituída não é apagada: ganh
 | [0002](0002-gateway-como-bff.md) | Gateway como BFF: tokens no servidor, navegador só com cookie | Aceita |
 | [0003](0003-ambiente-local-com-docker-compose.md) | Ambiente local inteiro com docker compose | Aceita |
 | [0004](0004-portoes-de-qualidade-no-ci.md) | Portões de qualidade no CI | Aceita |
+| [0005](0005-tela-de-entrada-e-tema-do-keycloak.md) | Tela de entrada no app, usuário e senha só no Keycloak | Aceita |
