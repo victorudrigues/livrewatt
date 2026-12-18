@@ -79,6 +79,18 @@ public static class BffAuthenticationExtensions
                     return Task.CompletedTask;
                 };
 
+                // Retorno do login que não fecha (state vencido, link reaproveitado, acesso negado
+                // no Keycloak): volta para a entrada com aviso, em vez de uma página de erro 500.
+                oidc.Events.OnRemoteFailure = context =>
+                {
+                    context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("LivreWatt.ApiGateway.Bff")
+                        .LogWarning(context.Failure, "Retorno do login recusado.");
+                    context.Response.Redirect("/?acesso=falhou");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
+
                 oidc.Events.OnRedirectToIdentityProvider = context =>
                 {
                     if (BffPaths.IsAjax(context.Request.Path))

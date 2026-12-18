@@ -3,18 +3,27 @@ using LivreWatt.ApiGateway.Hardening;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Não anunciar o servidor: é informação de graça para quem procura versões vulneráveis.
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    // Não anunciar o servidor: é informação de graça para quem procura versões vulneráveis.
+    kestrel.AddServerHeader = false;
+    // As chamadas da API são JSON pequeno; 64 KB sobra e corta corpo gigante antes do Onboarding.
+    kestrel.Limits.MaxRequestBodySize = 64 * 1024;
+});
 
+builder.Services.AddGatewayDataProtection(builder.Configuration);
 builder.Services.AddBffAuthentication(builder.Configuration);
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(ProxyTransforms.AttachUserToken);
 builder.Services.AddHealthChecks();
 builder.Services.AddGatewayRateLimiting(builder.Configuration);
+builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
 
 var app = builder.Build();
 
+// Primeiro de todos: esquema e IP corretos antes de qualquer decisão que dependa deles.
+app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 if (!app.Environment.IsDevelopment())

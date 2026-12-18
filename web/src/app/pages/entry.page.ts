@@ -37,6 +37,8 @@ const TRANSITION_MS = 850;
           <p class="lede">Acompanhe cada unidade consumidora do pedido de migração até a ativação no mercado livre.</p>
           @if (failed()) {
             <div class="notice notice-error" role="alert">Não foi possível falar com o servidor. Tente entrar de novo.</div>
+          } @else if (accessFailed) {
+            <div class="notice notice-error" role="alert">O acesso não foi concluído. Entre de novo.</div>
           }
           <button #enterButton type="button" class="entry-enter" (click)="enter()" [disabled]="checking() || closing()">
             {{ checking() ? 'Verificando sua sessão…' : 'Entrar' }}
@@ -60,6 +62,8 @@ export class EntryPage implements OnInit {
   protected readonly checking = signal(true);
   protected readonly failed = signal(false);
   protected readonly closing = signal(false);
+  // O gateway manda de volta para cá quando o retorno do login é recusado (link vencido ou reaproveitado).
+  protected readonly accessFailed = this.route.snapshot.queryParamMap.get('acesso') === 'falhou';
 
   // Etapas já concluídas no caminho até o mercado livre: cada uma é uma chave fechada.
   protected readonly steps = [

@@ -1,4 +1,5 @@
 using LivreWatt.Onboarding.Domain.Actors;
+using LivreWatt.Onboarding.Domain.ConsumerUnits;
 using LivreWatt.Onboarding.Domain.Exceptions;
 
 namespace LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
@@ -25,13 +26,12 @@ public sealed class MigrationRequest
 
     public static MigrationRequest Create(string code, DateOnly date, DateOnly today, DateTimeOffset now, Actor requestedBy)
     {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new DomainException("Informe a unidade consumidora.");
+        var consumerUnitCode = ConsumerUnitCodeRule.Normalize(code);
 
         if (date < today.AddDays(90))
             throw new DomainException("A migração exige 90 dias de antecedência.");
 
-        var request = new MigrationRequest(Guid.NewGuid(), code.Trim(), date);
+        var request = new MigrationRequest(Guid.NewGuid(), consumerUnitCode, date);
         request._history.Add(new MigrationStatusChange(
             request.Id, previousStatus: null, MigrationStatus.Requested, now, reason: null, requestedBy));
 
@@ -65,6 +65,9 @@ public sealed class MigrationRequest
             throw new DomainException(target == MigrationStatus.Rejected
                 ? "Informe o motivo da rejeição."
                 : "Informe o motivo do cancelamento.");
+
+        if (reason?.Trim().Length > MigrationStatusChange.ReasonMaxLength)
+            throw new DomainException($"O motivo tem no máximo {MigrationStatusChange.ReasonMaxLength} caracteres.");
 
         _history.Add(new MigrationStatusChange(Id, Status, target, now, reason?.Trim(), by));
         Status = target;

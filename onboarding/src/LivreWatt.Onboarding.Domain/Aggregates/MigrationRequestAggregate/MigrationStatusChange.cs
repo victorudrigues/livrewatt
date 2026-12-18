@@ -7,6 +7,8 @@ namespace LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 // o histórico é uma trilha de auditoria, só recebe linhas novas.
 public sealed class MigrationStatusChange
 {
+    public const int ReasonMaxLength = 500;
+
     public Guid Id { get; private set; }
     public Guid MigrationRequestId { get; private set; }
 

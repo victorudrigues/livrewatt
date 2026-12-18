@@ -22,5 +22,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app ./
 COPY --from=web /web/dist/web/browser ./wwwroot
+# Diretório das chaves do Data Protection, montado como volume no compose. Criado aqui com o
+# dono certo porque o processo roda sem root e não conseguiria criá-lo.
+RUN mkdir -p /keys && chown $APP_UID /keys
 USER $APP_UID
 ENTRYPOINT ["dotnet", "LivreWatt.ApiGateway.dll"]

@@ -1,0 +1,63 @@
+# Atualização de dependências por PR. Cada PR passa pelo mesmo CI (testes, auditoria de
+# pacotes, gitleaks e o sistema subindo em containers) antes de alguém decidir o merge.
+# Agrupar minor e patch por ecossistema mantém o volume de PRs administrável; major vem
+# sozinho porque costuma pedir mudança de código.
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /api-gateway
+      - /building-blocks
+      - /onboarding
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      nuget-minor-e-patch:
+        update-types: [minor, patch]
+
+  # Versão do SDK fixada no global.json.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "@schematics/angular"]
+      npm-minor-e-patch:
+        update-types: [minor, patch]
+
+  # Imagens base das Dockerfiles do gateway e do Onboarding.
+  - package-ecosystem: docker
+    directories:
+      - /api-gateway
+      - /onboarding
+    schedule:
+      interval: weekly
+      day: monday
+
+  # Imagens da infraestrutura no compose (RabbitMQ, SQL Server, MongoDB, Keycloak).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

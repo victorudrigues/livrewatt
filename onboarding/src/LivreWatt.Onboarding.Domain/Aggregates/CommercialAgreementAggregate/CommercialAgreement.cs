@@ -1,4 +1,5 @@
 using LivreWatt.Onboarding.Domain.Actors;
+using LivreWatt.Onboarding.Domain.ConsumerUnits;
 using LivreWatt.Onboarding.Domain.Exceptions;
 
 namespace LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
@@ -56,8 +57,7 @@ public sealed class CommercialAgreement
         decimal pricePerMwh,
         Actor createdBy)
     {
-        if (string.IsNullOrWhiteSpace(consumerUnitCode))
-            throw new DomainException("Informe a unidade consumidora.");
+        var code = ConsumerUnitCodeRule.Normalize(consumerUnitCode);
 
         if (endDate < startDate)
             throw new DomainException("O fim do acordo comercial não pode ser anterior ao início.");
@@ -70,7 +70,7 @@ public sealed class CommercialAgreement
 
         return new CommercialAgreement(
             Guid.NewGuid(),
-            consumerUnitCode.Trim(),
+            code,
             startDate,
             endDate,
             contractedAverageMw,

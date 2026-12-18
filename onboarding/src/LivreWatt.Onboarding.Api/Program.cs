@@ -15,6 +15,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Comandos e consultas são JSON pequeno: 64 KB sobra e evita ler corpo gigante para a memória.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 64 * 1024);
+
 builder.Services.AddOnboarding(builder.Configuration);
 
 // Valida o access token (JwtBearer) e registra as políticas por perfil. Negar por padrão:

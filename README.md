@@ -131,7 +131,9 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
 | Front servido pelo gateway, com CSS e fontes só da própria origem | Sem CORS, cookie `SameSite` sem exceções e CSP estrita valendo também para a tela | Front e gateway são publicados juntos |
 | Formulário de usuário e senha no Keycloak, com tema próprio que continua a animação da entrada | A senha nunca passa pelo app, e o login ainda parece parte do LivreWatt | Um tema para manter a cada atualização do Keycloak |
-| Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | O limite por IP de anônimos só é confiável com os cabeçalhos de proxy configurados |
+| Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | Atrás de um proxy, o endereço dele precisa estar em `ForwardedHeaders`, senão o limite por IP vê só o proxy |
+| Cabeçalhos `X-Forwarded-*` aceitos só de proxies conhecidos, corpo limitado a 64 KB e tamanho dos campos validado no domínio | Ninguém forja o próprio IP ou o esquema, e entrada grande demais vira 413 ou 400 em vez de 500 | A lista de proxies é configuração de cada ambiente |
+| Aplicação com login próprio no banco e chaves de sessão num volume | O `sa` fica só para administração, e recriar o gateway não derruba quem está logado | Mais um passo na subida (`sqlserver-init`) e um volume para guardar |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
 | Autor de cada mudança no histórico, tirado do token e passado ao domínio | A auditoria mostra quem fez cada passo, e o compilador não deixa esquecer o autor | O nome do usuário vira dado pessoal guardado pelo serviço |
@@ -157,6 +159,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 ```
 livrewatt/
 ├── .github/workflows/  integração contínua: build e testes, front, segredos e o sistema subindo no compose
+├── .github/dependabot.yml  PRs semanais de atualização: NuGet, npm, SDK, imagens Docker e actions
 ├── api-gateway/
 │   ├── src/LivreWatt.ApiGateway             porta de entrada e BFF: login OIDC, sessão e repasse do token (YARP)
 │   └── test/LivreWatt.ApiGateway.Tests      login, anti-CSRF, URL de retorno, cabeçalhos e entrega do SPA
@@ -191,6 +194,7 @@ livrewatt/
 │       └── LivreWatt.Onboarding.IntegrationTests   fluxos completos com SQL Server e RabbitMQ em containers
 ├── docker-compose.yml  sistema local completo: infraestrutura, Keycloak, Onboarding e gateway
 ├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway) e tema de login
+├── infra/sqlserver/    login próprio da aplicação no SQL Server, criado na subida do compose
 ├── web/                front Angular: login, lista, detalhe com histórico e novo pedido
 ├── Directory.Build.props  auditoria de pacotes vulneráveis em todos os projetos
 └── global.json         fixa o SDK do .NET 10
@@ -226,14 +230,14 @@ cp .env.example .env        # no cmd do Windows: copy .env.example .env
 docker compose up -d --build
 ```
 
-Abra `http://localhost:5000` e entre com um dos usuários de [`identity/keycloak/README.md`](identity/keycloak/README.md). O banco é criado na primeira subida. Para depurar um serviço na IDE, suba só a infraestrutura (`docker compose up -d rabbitmq sqlserver mongo keycloak`) e siga as seções abaixo: as portas são as mesmas, então o serviço do compose e o `dotnet run` não rodam juntos.
+Abra `http://localhost:5000` e entre com um dos usuários de [`identity/keycloak/README.md`](identity/keycloak/README.md). O banco é criado na primeira subida. Para depurar um serviço na IDE, suba só a infraestrutura (`docker compose up -d rabbitmq sqlserver-init mongo keycloak`) e siga as seções abaixo: as portas são as mesmas, então o serviço do compose e o `dotnet run` não rodam juntos.
 
 ### Rodar o Onboarding
 
 As credenciais ficam fora do Git, em [user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets). Troque os valores entre `< >` pelos seus.
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Sql" "<connection string do SQL Server>" --project onboarding/src/LivreWatt.Onboarding.Api
+dotnet user-secrets set "ConnectionStrings:Sql" "Server=localhost,1433;Database=LivreWattOnboarding;User Id=livrewatt_app;Password=<SQL_APP_PASSWORD do .env>;TrustServerCertificate=True" --project onboarding/src/LivreWatt.Onboarding.Api
 dotnet user-secrets set "RabbitMq:ConnectionString" "amqp://dev:<RABBITMQ_PASSWORD do .env>@localhost:5672" --project onboarding/src/LivreWatt.Onboarding.Api
 ```
 
@@ -255,7 +259,7 @@ dotnet user-secrets set "Oidc:ClientSecret" "<KEYCLOAK_GATEWAY_CLIENT_SECRET do 
 Suba o Keycloak, a API e o gateway, cada um em um terminal:
 
 ```bash
-docker compose up -d rabbitmq sqlserver keycloak
+docker compose up -d rabbitmq sqlserver-init keycloak
 dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
 dotnet run --project api-gateway/src/LivreWatt.ApiGateway
 ```

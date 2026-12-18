@@ -1,5 +1,6 @@
 using LivreWatt.Onboarding.Domain.Actors;
 using LivreWatt.Onboarding.Domain.Aggregates.CommercialAgreementAggregate;
+using LivreWatt.Onboarding.Domain.ConsumerUnits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,7 +14,7 @@ public sealed class CommercialAgreementConfiguration : IEntityTypeConfiguration<
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
-        builder.Property(x => x.ConsumerUnitCode).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ConsumerUnitCode).HasMaxLength(ConsumerUnitCodeRule.MaxLength).IsRequired();
 
         // Sem precisão explícita o EF avisa e o SQL Server arredonda sem aviso.
         // O volume tem 6 casas decimais, a mesma precisão com que a CCEE registra o MW médio.

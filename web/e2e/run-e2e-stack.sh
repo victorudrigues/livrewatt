@@ -33,6 +33,8 @@ create() {
 ab close >/dev/null 2>&1
 ab open "$BASE/migrations" >/dev/null; sleep 2
 ok "rota protegida sem sessão volta à entrada guardando o destino" 'ab get url | grep -q "returnUrl=%2Fmigrations"'
+ab open "$BASE/signin-oidc?code=reaproveitado&state=vencido" >/dev/null; sleep 2
+ok "retorno de login inválido volta à entrada com aviso" 'ab get url | grep -q "acesso=falhou" && ab get text body | grep -q "O acesso não foi concluído"'
 clickn 'button "Entrar"'; sleep 3
 ok "Entrar leva à página de login do Keycloak" 'ab get url | grep -q "localhost:8080/realms/livrewatt/"'
 ok "a URL de login não carrega segredo nem token" '! ab get url | grep -E -q "client_secret|access_token|id_token"'
@@ -52,6 +54,7 @@ ok "gestor volta ao app depois do login" 'ab get url | grep -q "^$BASE/migration
 ok "nome vindo do token aparece no topo" 'ab get text body | grep -q "Usuario Gestor"'
 ok "nenhum token fica acessível ao JavaScript" '[ "$(ab eval "document.cookie")" = "\"\"" ] && [ "$(ab eval "JSON.stringify(Object.keys(localStorage)).concat(JSON.stringify(Object.keys(sessionStorage)))")" = "\"[][]\"" ]'
 ab screenshot "$SHOTS/02-lista-gestor.png" >/dev/null
+ok "corpo acima de 64 KB é recusado pelo gateway (413)" '[ "$(ab eval "fetch(\"/api/onboarding/migrations\", {method:\"POST\", headers:{\"X-CSRF\":\"1\",\"Content-Type\":\"application/json\"}, body: JSON.stringify({consumerUnitCode: \"x\".repeat(70000), migrationDate: \"2027-06-01\"})}).then(r => r.status)")" = "413" ]'
 
 ab open "$BASE/migrations/new" >/dev/null; sleep 2
 filln 'textbox "Unidade consumidora"' "UC-STACK-A$RUN"

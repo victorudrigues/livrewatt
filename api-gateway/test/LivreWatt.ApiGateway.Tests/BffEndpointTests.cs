@@ -24,6 +24,18 @@ public sealed class BffEndpointTests(GatewayFactory factory) : IClassFixture<Gat
     public async Task Chamada_de_script_sem_cabecalho_anti_CSRF_e_recusada(string path)
         => Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync(path)).StatusCode);
 
+    [Theory]
+    [InlineData("/signin-oidc")]
+    [InlineData("/signin-oidc?code=reaproveitado&state=vencido")]
+    [InlineData("/signin-oidc?error=access_denied")]
+    public async Task Retorno_do_login_invalido_volta_para_a_entrada_com_aviso(string path)
+    {
+        var response = await Client().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/?acesso=falhou", response.Headers.Location!.ToString());
+    }
+
     [Fact]
     public async Task API_sem_sessao_responde_401_e_nao_redireciona_ao_login()
     {

@@ -42,6 +42,5 @@ no `dotnet run`: o container não alcança o Keycloak por `localhost`, e ningué
 - Para depurar um serviço na IDE, sobe-se só a infraestrutura e roda-se o serviço com
   `dotnet run`; as portas do compose e do `dotnet run` são as mesmas, então os dois não
   rodam juntos.
-- As chaves de Data Protection do gateway ficam dentro do container: recriá-lo derruba as
-  sessões abertas. Aceitável em desenvolvimento; em produção elas vão para um armazenamento
-  compartilhado.
+- As chaves de Data Protection do gateway ficavam dentro do container, e recriá-lo derrubava
+  as sessões abertas. Desde a ADR 0006 elas ficam no volume `gateway-keys`.
