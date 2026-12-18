@@ -1,7 +1,7 @@
 # Contexto: raiz do repositório. O front é compilado aqui e vai para o wwwroot do gateway,
 # que o serve na mesma origem da API (ADR 0002).
 
-FROM node:24-slim AS web
+FROM node:25-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts
