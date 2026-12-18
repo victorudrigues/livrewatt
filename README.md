@@ -147,7 +147,7 @@ Toda escolha cobra um preço. Estas são as principais; as que pedem mais contex
 | Camada | Tecnologias |
 |---|---|
 | Back-end | .NET 10, ASP.NET Core, YARP, EF Core, Rebus |
-| Dados e mensageria | SQL Server, MongoDB, RabbitMQ |
+| Dados e mensageria | SQL Server, RabbitMQ; MongoDB entra com os relatórios |
 | Front-end | Angular 22 (componentes standalone e signals), Vitest e agent-browser no E2E |
 | Segurança | Keycloak (OpenID Connect), JwtBearer |
 | Qualidade e operação | xUnit, Testcontainers, OpenTelemetry, Docker, GitHub Actions |
@@ -231,7 +231,7 @@ cp .env.example .env        # no cmd do Windows: copy .env.example .env
 docker compose up -d --build
 ```
 
-Abra `http://localhost:5000` e entre com um dos usuários de [`identity/keycloak/README.md`](identity/keycloak/README.md). O banco é criado na primeira subida. Para depurar um serviço na IDE, suba só a infraestrutura (`docker compose up -d rabbitmq sqlserver-init mongo keycloak`) e siga as seções abaixo: as portas são as mesmas, então o serviço do compose e o `dotnet run` não rodam juntos.
+Abra `http://localhost:5000` e entre com um dos usuários de [`identity/keycloak/README.md`](identity/keycloak/README.md). O banco é criado na primeira subida. Para depurar um serviço na IDE, suba só a infraestrutura (`docker compose up -d rabbitmq sqlserver-init keycloak`) e siga as seções abaixo: as portas são as mesmas, então o serviço do compose e o `dotnet run` não rodam juntos.
 
 ### Rodar o Onboarding
 

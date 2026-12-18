@@ -42,14 +42,6 @@ services:
       sqlserver: { condition: service_healthy }
     restart: "no"
 
-  mongo:
-    image: mongo:8.3.13
-    ports: ["127.0.0.1:27017:27017"]
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: dev
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?defina MONGO_PASSWORD no .env}
-    volumes: ["mongo-data:/data/db"]
-
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.5
     command: ["start-dev", "--import-realm"]
@@ -117,5 +109,4 @@ services:
 volumes:
   rabbitmq-data:
   sqlserver-data:
-  mongo-data:
   gateway-keys:

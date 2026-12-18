@@ -44,3 +44,7 @@ no `dotnet run`: o container não alcança o Keycloak por `localhost`, e ningué
   rodam juntos.
 - As chaves de Data Protection do gateway ficavam dentro do container, e recriá-lo derrubava
   as sessões abertas. Desde a ADR 0006 elas ficam no volume `gateway-keys`.
+- O MongoDB saiu do compose enquanto nenhum serviço o usa. A linha 8.0+ não sobe em kernel
+  Linux 6.19 ou mais novo (MongoDB SERVER-121912), que é o kernel dos runners do CI, e um
+  serviço rodando sem uso só acrescentava superfície de ataque. Ele volta junto com os
+  modelos de leitura dos relatórios, numa versão que já funcione nesse kernel.
