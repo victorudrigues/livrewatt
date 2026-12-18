@@ -21,6 +21,17 @@ O container não tem volume: cada `docker compose up` cria um Keycloak novo a pa
 mudar algo, edite o JSON e recrie o container (`docker compose rm -sf keycloak` e depois `up -d`). A
 importação é ignorada quando o realm já existe, então mudanças feitas só pelo console somem na recriação.
 
+## Tema de login
+
+A página de usuário e senha é do Keycloak, com o tema `themes/livrewatt` (herda as páginas do tema
+`base` e troca só o visual e alguns textos em português). Ela começa no mesmo quadro em que termina a
+animação da tela de entrada do app: fundo âmbar e a folha com o formulário. Assim o login parece parte
+do LivreWatt, mas a senha é digitada só no Keycloak (ADR 0005).
+
+O compose monta a pasta como somente leitura e o `start-dev` não guarda os temas em cache: basta
+recarregar a página depois de editar o CSS ou as mensagens. Em produção o tema vai dentro da imagem
+do Keycloak, e não por volume.
+
 ## Usuários de teste
 
 A senha dos três é o valor de `KEYCLOAK_DEV_USER_PASSWORD`.
@@ -57,7 +68,8 @@ Não há `email` no token (minimização de dados) nem perfis do sistema como `o
 | Cliente `livrewatt-gateway` **confidencial**, com segredo | o gateway é o BFF: faz o OIDC no servidor e guarda os tokens; o navegador só recebe cookie (RFC 10017, padrão BFF) |
 | **PKCE S256 exigido** | protege o código de autorização contra interceptação; `plain` é recusado |
 | Fluxo implícito, *direct access grants* (senha) e *service account* **desligados** | o implícito é depreciado e o fluxo de senha é proibido pelo RFC 10017 |
-| `redirect_uri` **exata** (`https://localhost:5001/signin-oidc`) | sem curinga: o RFC exige correspondência exata |
+| `redirect_uri` **exata** (`http://localhost:5000/signin-oidc` do gateway e `http://localhost:4200/signin-oidc` do `ng serve`) | sem curinga: o RFC exige correspondência exata |
+| Perfis também no ID token (claim `roles`) | o gateway mostra ao front quais ações exibir sem abrir o access token, que é só para as APIs |
 | `fullScopeAllowed=false` e *scope mapping* dos 3 perfis | o token leva só os perfis do LivreWatt, sem `uma_authorization` e afins |
 | Sem `offline_access` | o refresh token fica preso à sessão SSO, que dá para revogar |
 | *Audience mapper* `livrewatt-api` | o Keycloak não coloca o `aud` da API por padrão; sem ele o serviço rejeita com 401 |
@@ -65,6 +77,7 @@ Não há `email` no token (minimização de dados) nem perfis do sistema como `o
 | Access token de 5 min e refresh token com rotação (`revokeRefreshToken`) | reduz o valor de um token roubado; reusar um refresh token derruba a cadeia |
 | Bloqueio por força bruta (5 falhas) | desacelera adivinhação de senha |
 | Auto-cadastro desligado, política de senha `length(12)` | o back-office é para funcionários: quem cria usuários é o administrador |
+| *Back-channel logout* para `${LIVREWATT_GATEWAY_BACKCHANNEL_LOGOUT_URL}` | sessão encerrada no Keycloak (admin derrubando o usuário, logout em outro cliente) deixa de valer no gateway na próxima requisição (ADR 0007) |
 | Segredo e senhas por `${VARIÁVEL}` | o JSON não contém segredo; os valores vêm do `.env` (recurso de placeholders do `--import-realm`) |
 
 ## Verificação
@@ -80,6 +93,20 @@ testes de integração do Onboarding.
 Conferência rápida depois de subir: abra
 <http://localhost:8080/realms/livrewatt/.well-known/openid-configuration> e confira que o `issuer` é
 `http://localhost:8080/realms/livrewatt`.
+
+## Operação: trocar a senha de alguém
+
+Redefinir a senha pelo console (*Users > usuário > Credentials > Reset password*) **não encerra a
+sessão** que já está aberta. Foi verificado no Keycloak 26.7.5: depois do `reset-password`, a sessão
+do usuário continuou ativa e o gateway seguiu respondendo 200 (ADR 0007).
+
+Quando a troca for por suspeita de acesso indevido, ou por desligamento, faça também:
+
+1. Na aba *Sessions* do mesmo usuário, clique em *Sign out*.
+2. Confira que a aba ficou vazia.
+
+O *Sign out* dispara o back-channel logout, e o gateway recusa o cookie dessa pessoa já na
+requisição seguinte. Para tirar o acesso de vez, desligue também *Enabled* na aba *Details*.
 
 ## O que não vai para produção
 

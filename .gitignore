@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Build do Angular copiado para o gateway
+api-gateway/src/LivreWatt.ApiGateway/wwwroot/

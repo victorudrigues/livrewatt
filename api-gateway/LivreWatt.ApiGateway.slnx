@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/LivreWatt.ApiGateway/LivreWatt.ApiGateway.csproj" />
   </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/LivreWatt.ApiGateway.Tests/LivreWatt.ApiGateway.Tests.csproj" />
+  </Folder>
+  <Project Path="../building-blocks/src/LivreWatt.BuildingBlocks.Security/LivreWatt.BuildingBlocks.Security.csproj" />
 </Solution>

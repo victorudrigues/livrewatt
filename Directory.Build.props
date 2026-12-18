@@ -1,0 +1,11 @@
+<Project>
+  <!-- Vale para todos os projetos do repositório. -->
+  <PropertyGroup>
+    <!-- Audita também os pacotes transitivos: a falha do Microsoft.Bcl.Cryptography chegou por um deles. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- Moderada, alta e crítica quebram o build. Baixa continua como aviso, para não travar o
+         trabalho por um risco que raramente se aplica, mas aparece em todo build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

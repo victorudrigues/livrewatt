@@ -12,14 +12,15 @@ namespace LivreWatt.Onboarding.Application.Features.RejectMigration;
 public sealed class RejectMigrationHandler(
     IMigrationRequestRepository requests,
     IUnitOfWork unitOfWork,
-    TimeProvider clock) : ICommandHandler<RejectMigrationCommand>
+    TimeProvider clock,
+    ICurrentUser currentUser) : ICommandHandler<RejectMigrationCommand>
 {
     public async Task Handle(RejectMigrationCommand command, CancellationToken ct = default)
     {
         var request = await requests.GetByIdAsync(command.MigrationId, ct)
             ?? throw new NotFoundException($"Pedido de migração {command.MigrationId} não encontrado.");
 
-        request.Reject(command.Reason, clock.GetUtcNow());
+        request.Reject(command.Reason, clock.GetUtcNow(), currentUser.Actor);
 
         await unitOfWork.SaveChangesAsync(ct);
     }

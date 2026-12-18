@@ -40,6 +40,8 @@ public static class SecurityExtensions
                 var options = settings.Value;
 
                 jwt.Authority = options.Authority;
+                if (!string.IsNullOrWhiteSpace(options.MetadataAddress))
+                    jwt.MetadataAddress = options.MetadataAddress;
                 jwt.Audience = options.Audience;
                 jwt.RequireHttpsMetadata = options.RequireHttpsMetadata;
 

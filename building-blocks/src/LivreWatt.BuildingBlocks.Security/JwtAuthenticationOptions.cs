@@ -13,6 +13,11 @@ public sealed class JwtAuthenticationOptions
     [Required]
     public string Authority { get; set; } = string.Empty;
 
+    // Opcional. Dentro do Docker o emissor público (localhost:8080) não é alcançável pelo
+    // container; a descoberta e as chaves vêm pelo nome interno, e o iss continua conferido
+    // contra o emissor que a própria descoberta declara.
+    public string? MetadataAddress { get; set; }
+
     // Valor que o token precisa ter em aud.
     [Required]
     public string Audience { get; set; } = string.Empty;

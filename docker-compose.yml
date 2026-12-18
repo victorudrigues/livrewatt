@@ -1,28 +1,46 @@
 services:
   rabbitmq:
-    image: rabbitmq:4-management
+    image: rabbitmq:4.4.2-management
     hostname: rabbitmq
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     environment:
       RABBITMQ_DEFAULT_USER: dev
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}
     volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
 
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     ports: ["127.0.0.1:1433:1433"]
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?defina SQL_PASSWORD no .env}
     volumes: ["sqlserver-data:/var/opt/mssql"]
+    healthcheck:
+      # $$ para o compose não interpolar: a senha é lida do ambiente do próprio container.
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q \"SELECT 1\" -o /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
 
-  mongo:
-    image: mongo:8
-    ports: ["127.0.0.1:27017:27017"]
+  # Roda uma vez e sai: cria o login da aplicação com a senha do .env (o sa fica só para administração).
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-S", "sqlserver", "-U", "sa", "-C", "-b", "-i", "/init/app-user.sql"]
     environment:
-      MONGO_INITDB_ROOT_USERNAME: dev
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?defina MONGO_PASSWORD no .env}
-    volumes: ["mongo-data:/data/db"]
+      # Senhas pelo ambiente, não pela linha de comando, que aparece na lista de processos.
+      SQLCMDPASSWORD: ${SQL_PASSWORD:?defina SQL_PASSWORD no .env}
+      SQL_APP_PASSWORD: ${SQL_APP_PASSWORD:?defina SQL_APP_PASSWORD no .env}
+    volumes: ["./infra/sqlserver:/init:ro"]
+    depends_on:
+      sqlserver: { condition: service_healthy }
+    restart: "no"
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.5
@@ -31,11 +49,19 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      # O navegador fala com localhost:8080; os containers, com keycloak:8080. O iss dos
+      # tokens continua sendo o endereço público, e só o canal entre serviços usa o interno.
       KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       LIVREWATT_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
       LIVREWATT_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?defina KEYCLOAK_DEV_USER_PASSWORD no .env}
-    volumes: ["./identity/keycloak/realm-dev:/opt/keycloak/data/import:ro"]
+      # Para onde o Keycloak avisa que uma sessão terminou (back-channel logout). Com o gateway no
+      # dotnet run, fora do compose, use http://host.docker.internal:5000/bff/backchannel-logout.
+      LIVREWATT_GATEWAY_BACKCHANNEL_LOGOUT_URL: ${KEYCLOAK_GATEWAY_BACKCHANNEL_LOGOUT_URL:-http://gateway:8080/bff/backchannel-logout}
+    volumes:
+      - ./identity/keycloak/realm-dev:/opt/keycloak/data/import:ro
+      - ./identity/keycloak/themes/livrewatt:/opt/keycloak/themes/livrewatt:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '\"status\": \"UP\"' <&3"]
       interval: 10s
@@ -43,7 +69,44 @@ services:
       retries: 12
       start_period: 40s
 
+  onboarding:
+    build:
+      context: .
+      dockerfile: onboarding/Dockerfile
+    # Se o banco ainda recusar a primeira conexão, o container tenta de novo em vez de ficar parado.
+    restart: on-failure
+    ports: ["127.0.0.1:5101:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Urls: http://+:8080
+      Database__MigrateOnStartup: "true"
+      ConnectionStrings__Sql: Server=sqlserver,1433;Database=LivreWattOnboarding;User Id=livrewatt_app;Password=${SQL_APP_PASSWORD:?defina SQL_APP_PASSWORD no .env};TrustServerCertificate=True
+      RabbitMq__ConnectionString: amqp://dev:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      Authentication__MetadataAddress: http://keycloak:8080/realms/livrewatt/.well-known/openid-configuration
+    depends_on:
+      sqlserver-init: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports: ["127.0.0.1:5000:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Urls: http://+:8080
+      Oidc__MetadataAddress: http://keycloak:8080/realms/livrewatt/.well-known/openid-configuration
+      Oidc__ClientSecret: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
+      ReverseProxy__Clusters__onboarding__Destinations__primary__Address: http://onboarding:8080/
+      # Chaves do cookie de sessão fora do container: recriar o gateway não derruba quem está logado.
+      DataProtection__KeysPath: /keys
+    volumes: ["gateway-keys:/keys"]
+    depends_on:
+      keycloak: { condition: service_healthy }
+      onboarding: { condition: service_started }
+
 volumes:
   rabbitmq-data:
   sqlserver-data:
-  mongo-data:
+  gateway-keys:

@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Domain.Actors;
 using System.Net;
 using System.Net.Http.Json;
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
@@ -223,7 +224,7 @@ public sealed class MigrationLifecycleFlowTests(OnboardingApiFixture api)
 
         // A cópia antiga ainda acha que está Solicitado e tenta cancelar (permitido para esse estado).
         // O banco percebe que a linha mudou desde a leitura (rowversion) e recusa a gravação.
-        stale!.Cancel("Cliente desistiu", DateTimeOffset.UtcNow);
+        stale!.Cancel("Cliente desistiu", DateTimeOffset.UtcNow, new Actor("u-concorrente", "Outro operador"));
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() => unitOfWork.SaveChangesAsync());
 
         // Quem chegou primeiro vence: o pedido segue Validado e o cancelamento não foi gravado.

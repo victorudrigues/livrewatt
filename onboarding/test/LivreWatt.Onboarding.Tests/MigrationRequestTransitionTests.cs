@@ -1,4 +1,5 @@
-﻿using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
+﻿using LivreWatt.Onboarding.Domain.Actors;
+using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
 using LivreWatt.Onboarding.Domain.Exceptions;
 
 namespace LivreWatt.Onboarding.Tests;
@@ -8,9 +9,10 @@ public class MigrationRequestTransitionTests
     // Datas fixas: o teste dá o mesmo resultado em qualquer dia em que rodar.
     private static readonly DateOnly Today = new(2026, 12, 10);
     private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Actor By = new("u-operador", "Operador Teste");
 
     private static MigrationRequest NewRequest()
-        => MigrationRequest.Create("UC-001", Today.AddDays(90), Today, Now);
+        => MigrationRequest.Create("UC-001", Today.AddDays(90), Today, Now, By);
 
     // MigrationStatus é uma classe, então não cabe em [InlineData] (só aceita constantes).
     // Os dados usam o texto do estado, que também deixa o relatório de testes legível.
@@ -24,25 +26,25 @@ public class MigrationRequestTransitionTests
 
         if (status == MigrationStatus.Rejected)
         {
-            request.Reject("Documentação incompleta.", Now);
+            request.Reject("Documentação incompleta.", Now, By);
             return request;
         }
 
         if (status == MigrationStatus.Cancelled)
         {
-            request.Cancel("Cliente desistiu.", Now);
+            request.Cancel("Cliente desistiu.", Now, By);
             return request;
         }
 
         if (status == MigrationStatus.Requested) return request;
 
-        request.ValidateByDistributor(Now);
+        request.ValidateByDistributor(Now, By);
         if (status == MigrationStatus.DistributorValidated) return request;
 
-        request.RegisterSignedContract(Now);
+        request.RegisterSignedContract(Now, By);
         if (status == MigrationStatus.ContractSigned) return request;
 
-        request.Activate(Now);
+        request.Activate(Now, By);
         return request;
     }
 
@@ -50,11 +52,11 @@ public class MigrationRequestTransitionTests
     {
         switch (action)
         {
-            case "validate": request.ValidateByDistributor(Now); break;
-            case "sign": request.RegisterSignedContract(Now); break;
-            case "activate": request.Activate(Now); break;
-            case "reject": request.Reject("Motivo informado.", Now); break;
-            case "cancel": request.Cancel("Motivo informado.", Now); break;
+            case "validate": request.ValidateByDistributor(Now, By); break;
+            case "sign": request.RegisterSignedContract(Now, By); break;
+            case "activate": request.Activate(Now, By); break;
+            case "reject": request.Reject("Motivo informado.", Now, By); break;
+            case "cancel": request.Cancel("Motivo informado.", Now, By); break;
             default: throw new ArgumentException($"Ação desconhecida: {action}");
         }
     }
@@ -78,9 +80,9 @@ public class MigrationRequestTransitionTests
     {
         var request = NewRequest();
 
-        request.ValidateByDistributor(Now.AddDays(1));
-        request.RegisterSignedContract(Now.AddDays(2));
-        request.Activate(Now.AddDays(3));
+        request.ValidateByDistributor(Now.AddDays(1), By);
+        request.RegisterSignedContract(Now.AddDays(2), By);
+        request.Activate(Now.AddDays(3), By);
 
         Assert.Equal(MigrationStatus.Active, request.Status);
 
@@ -161,7 +163,7 @@ public class MigrationRequestTransitionTests
     {
         var request = InState(MigrationStatus.Active);
 
-        var ex = Assert.Throws<DomainException>(() => request.Cancel("Motivo.", Now));
+        var ex = Assert.Throws<DomainException>(() => request.Cancel("Motivo.", Now, By));
 
         Assert.Equal("Não é possível mudar o pedido de Ativo para Cancelado.", ex.Message);
     }
@@ -174,7 +176,7 @@ public class MigrationRequestTransitionTests
     {
         var request = NewRequest();
 
-        var ex = Assert.Throws<DomainException>(() => request.Reject(reason!, Now));
+        var ex = Assert.Throws<DomainException>(() => request.Reject(reason!, Now, By));
 
         Assert.Equal("Informe o motivo da rejeição.", ex.Message);
         Assert.Equal(MigrationStatus.Requested, request.Status);
@@ -189,7 +191,7 @@ public class MigrationRequestTransitionTests
     {
         var request = NewRequest();
 
-        var ex = Assert.Throws<DomainException>(() => request.Cancel(reason!, Now));
+        var ex = Assert.Throws<DomainException>(() => request.Cancel(reason!, Now, By));
 
         Assert.Equal("Informe o motivo do cancelamento.", ex.Message);
         Assert.Equal(MigrationStatus.Requested, request.Status);
@@ -201,7 +203,7 @@ public class MigrationRequestTransitionTests
     {
         var request = NewRequest();
 
-        request.Reject("  Fora do prazo da distribuidora.  ", Now);
+        request.Reject("  Fora do prazo da distribuidora.  ", Now, By);
 
         Assert.Equal("Fora do prazo da distribuidora.", request.History.Last().Reason);
     }
@@ -211,7 +213,7 @@ public class MigrationRequestTransitionTests
     {
         var request = NewRequest();
 
-        request.ValidateByDistributor(Now);
+        request.ValidateByDistributor(Now, By);
 
         Assert.Null(request.History.Last().Reason);
     }

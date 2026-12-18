@@ -1,0 +1,100 @@
+@font-face {
+  font-family: "Archivo Variable";
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(../fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations");
+}
+@font-face {
+  font-family: "Archivo Variable";
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(../fonts/archivo-latin-ext-wdth-normal.woff2) format("woff2-variations");
+  unicode-range: U+0100-02BA, U+1E00-1E9F;
+}
+
+/* Mesmos valores da tela de entrada do app (web/src/styles.css, app-entry): a página de acesso
+   continua o último quadro da animação, escuro e com o laranja só no que está ativo. */
+:root {
+  --night: #0a0f12;
+  --sheet: #11171a;
+  --field: #0a0f12;
+  --line: #66727a;
+  --text: #f1eeea;
+  --muted: #8e979b;
+  --glow: #f2641a;
+  --glow-hot: #ff8a3d;
+  --stop: #ff7b6b;
+  --radius: 4px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+.lw-body {
+  min-height: 100vh; display: grid; place-items: center; padding: 1.5rem;
+  background: var(--night); color: var(--text);
+  font-family: "Archivo Variable", system-ui, sans-serif; font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lw-sheet {
+  width: min(400px, 100%); background: var(--sheet); border-radius: var(--radius);
+  padding: 2.1rem 2.1rem 1.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lw-sheet { animation: lw-arrive .25s ease-out both; }
+  @keyframes lw-arrive { from { opacity: 0; transform: translateY(12px); } }
+}
+
+.lw-header { border-bottom: 2px solid var(--glow); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+.lw-wordmark { font-size: 1.5rem; font-weight: 800; font-stretch: 118%; letter-spacing: -0.01em; line-height: 1.1; }
+
+#kc-page-title { font-size: 1.0625rem; font-weight: 650; margin: 0 0 1.25rem; }
+#kc-locale, #kc-info:empty { display: none; }
+
+.lw-group { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1.1rem; }
+.lw-label { font-size: .875rem; font-weight: 600; }
+.lw-input {
+  width: 100%; font: inherit; font-size: 1rem; color: var(--text);
+  padding: .75rem .85rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--field);
+}
+.lw-input[aria-invalid="true"] { border-color: var(--stop); }
+.lw-input::placeholder { color: var(--muted); }
+.lw-input:focus-visible, .lw-btn:focus-visible, .lw-reveal:focus-visible, a:focus-visible {
+  outline: 2px solid var(--glow-hot); outline-offset: 2px;
+}
+
+.lw-input-group { position: relative; display: flex; }
+.lw-input-group .lw-input { padding-right: 3rem; }
+.lw-reveal {
+  position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+  color: var(--muted); background: none; border: 0; padding: .45rem; cursor: pointer; line-height: 0;
+}
+/* Ícone de olho desenhado com máscara: pega a cor do texto e não depende de fonte de ícones.
+   O nome acessível ("Exibir senha" / "Ocultar senha") vem do aria-label que o Keycloak troca. */
+.lw-reveal i { display: block; width: 20px; height: 20px; background: currentColor; }
+.lw-reveal-show { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.6-7%2010-7%2010%207%2010%207-3.6%207-10%207S2%2012%202%2012z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.6-7%2010-7%2010%207%2010%207-3.6%207-10%207S2%2012%202%2012z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3C/svg%3E") center / contain no-repeat; }
+.lw-reveal-hide { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.6-7%2010-7%2010%207%2010%207-3.6%207-10%207S2%2012%202%2012z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M3%203l18%2018%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012s3.6-7%2010-7%2010%207%2010%207-3.6%207-10%207S2%2012%202%2012z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M3%203l18%2018%22/%3E%3C/svg%3E") center / contain no-repeat; }
+.lw-reveal:hover { color: var(--glow-hot); }
+
+.lw-field-error { font-size: .8125rem; color: var(--stop); }
+.lw-alert { border-left: 4px solid var(--stop); background: #2a1715; padding: .65rem .85rem; margin-bottom: 1.1rem; font-size: .875rem; }
+.lw-alert.alert-success { border-left-color: #5fc293; background: #13241c; }
+.lw-alert.alert-info, .lw-alert.alert-warning { border-left-color: var(--glow); background: #2a1c12; }
+
+.lw-btn {
+  width: 100%; height: 3.5rem; font: inherit; font-size: 1.0625rem; font-weight: 700; font-stretch: 108%;
+  border: 0; border-radius: var(--radius); cursor: pointer; background: var(--glow); color: var(--night);
+  box-shadow: 0 0 28px 2px rgba(242, 100, 26, .45);
+}
+.lw-btn:hover { background: var(--glow-hot); }
+.lw-btn[disabled] { opacity: .7; cursor: progress; }
+
+.lw-options a, #kc-info a, #try-another-way, #reset-login { color: var(--text); font-size: .8125rem; text-underline-offset: 3px; }
+#kc-form-options:empty { display: none; }
+#kc-username { flex-direction: row; justify-content: space-between; align-items: center; }
+.kc-tooltip-text { position: absolute; left: -9999px; }
+.lw-reveal i { font-style: normal; }
+/* Grupo de opções (lembrar de mim, esqueci a senha) fica vazio neste realm: sem espaço sobrando. */
+.lw-group:has(> #kc-form-options) { margin-bottom: .35rem; }

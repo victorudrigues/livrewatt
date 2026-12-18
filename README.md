@@ -109,7 +109,7 @@ stateDiagram-v2
 
 ## 🧠 Decisões e trade-offs
 
-Toda escolha cobra um preço. Estas são as principais:
+Toda escolha cobra um preço. Estas são as principais; as que pedem mais contexto têm um registro próprio em [`docs/adr`](docs/adr).
 
 | Decisão | O que se ganha | O que custa |
 |---|---|---|
@@ -126,8 +126,18 @@ Toda escolha cobra um preço. Estas são as principais:
 | Dependências montadas na Api (composition root) | As camadas internas não conhecem o contêiner de injeção, e uma feature nova toca em um arquivo só | A Api referencia todas as camadas |
 | Handlers próprios, sem MediatR | Sem dependência de licença comercial | Pipeline e registro são escritos à mão |
 | Uma solução por pasta | Cada parte compila sozinha | Não há um build único na raiz |
+| CI bloqueia endpoint sem política, pacote com vulnerabilidade moderada ou pior, segredo no histórico e sistema que não sobe | A regra de segurança não depende de alguém lembrar dela | Uma vulnerabilidade publicada amanhã pode deixar vermelho o build de hoje |
+| Sistema inteiro no docker compose, com migration na partida só ali | Um comando sobe tudo para quem quer avaliar o projeto | Duas formas de rodar localmente, e em produção a migration continua sendo passo do deploy |
+| Gateway como BFF: tokens só no servidor, navegador só com cookie | Um script injetado na página não consegue levar o token embora (RFC 10017) | O gateway guarda sessão e precisa do segredo do cliente |
+| Front servido pelo gateway, com CSS e fontes só da própria origem | Sem CORS, cookie `SameSite` sem exceções e CSP estrita valendo também para a tela | Front e gateway são publicados juntos |
+| Formulário de usuário e senha no Keycloak, com tema próprio que continua a animação da entrada | A senha nunca passa pelo app, e o login ainda parece parte do LivreWatt | Um tema para manter a cada atualização do Keycloak |
+| Cabeçalhos de segurança e limite de requisições no gateway | CSP sem `unsafe-inline` barra script injetado; o limite por usuário vale para todo o sistema, e não por instância de serviço | Atrás de um proxy, o endereço dele precisa estar em `ForwardedHeaders`, senão o limite por IP vê só o proxy |
+| Cabeçalhos `X-Forwarded-*` aceitos só de proxies conhecidos, corpo limitado a 64 KB e tamanho dos campos validado no domínio | Ninguém forja o próprio IP ou o esquema, e entrada grande demais vira 413 ou 400 em vez de 500 | A lista de proxies é configuração de cada ambiente |
+| Sessão encerrada no Keycloak avisada ao gateway por back-channel logout | Usuário derrubado pelo administrador perde o acesso na próxima requisição, e não quando o token vencer | O Keycloak precisa alcançar o gateway, e com mais de uma instância a lista de sessões encerradas vai para um cache compartilhado |
+| Aplicação com login próprio no banco e chaves de sessão num volume | O `sa` fica só para administração, e recriar o gateway não derruba quem está logado | Mais um passo na subida (`sqlserver-init`) e um volume para guardar |
 | Cada serviço valida o token com JwtBearer, além do gateway | O serviço não confia na rede: chamar a porta dele direto não fura a segurança, e é ele que decide o perfil exigido em cada endpoint | A validação roda duas vezes por requisição |
 | Negar por padrão, com política por endpoint (ler, operar, gerir) | Endpoint novo nasce fechado, e a matriz de perfis fica num lugar só | Endpoint público precisa ser declarado (`/health`) |
+| Autor de cada mudança no histórico, tirado do token e passado ao domínio | A auditoria mostra quem fez cada passo, e o compilador não deixa esquecer o autor | O nome do usuário vira dado pessoal guardado pelo serviço |
 | Keycloak como provedor de identidade, configurado por um realm versionado | Login, senha, bloqueio e perfis prontos, e o realm sobe igual em qualquer máquina | Mais um container para operar, e em produção ele exige banco próprio, TLS e atualizações |
 
 > Para o volume deste projeto, um monólito modular bastaria. A divisão em serviços é proposital, para exercitar mensageria, consistência eventual e observabilidade.
@@ -137,8 +147,8 @@ Toda escolha cobra um preço. Estas são as principais:
 | Camada | Tecnologias |
 |---|---|
 | Back-end | .NET 10, ASP.NET Core, YARP, EF Core, Rebus |
-| Dados e mensageria | SQL Server, MongoDB, RabbitMQ |
-| Front-end | Angular |
+| Dados e mensageria | SQL Server, RabbitMQ; MongoDB entra com os relatórios |
+| Front-end | Angular 22 (componentes standalone e signals), Vitest e agent-browser no E2E |
 | Segurança | Keycloak (OpenID Connect), JwtBearer |
 | Qualidade e operação | xUnit, Testcontainers, OpenTelemetry, Docker, GitHub Actions |
 
@@ -149,9 +159,11 @@ Toda escolha cobra um preço. Estas são as principais:
 
 ```
 livrewatt/
-├── .github/workflows/  integração contínua
+├── .github/workflows/  integração contínua: build e testes, front, segredos e o sistema subindo no compose
+├── .github/dependabot.yml  PRs semanais de atualização: NuGet, npm, SDK, imagens Docker e actions
 ├── api-gateway/
-│   └── src/LivreWatt.ApiGateway             porta de entrada do front (YARP)
+│   ├── src/LivreWatt.ApiGateway             porta de entrada e BFF: login OIDC, sessão e repasse do token (YARP)
+│   └── test/LivreWatt.ApiGateway.Tests      login, anti-CSRF, URL de retorno, cabeçalhos e entrega do SPA
 ├── building-blocks/
 │   ├── src/LivreWatt.BuildingBlocks.Messaging   mensageria compartilhada (Rebus + RabbitMQ)
 │   └── src/LivreWatt.BuildingBlocks.Security    validação do token (JwtBearer), perfis e políticas
@@ -181,14 +193,17 @@ livrewatt/
 │   └── test
 │       ├── LivreWatt.Onboarding.Tests              testes unitários do domínio
 │       └── LivreWatt.Onboarding.IntegrationTests   fluxos completos com SQL Server e RabbitMQ em containers
-├── docker-compose.yml  infraestrutura local
-├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway)
+├── docker-compose.yml  sistema local completo: infraestrutura, Keycloak, Onboarding e gateway
+├── identity/keycloak/  realm de desenvolvimento do Keycloak (perfis, cliente do gateway) e tema de login
+├── infra/sqlserver/    login próprio da aplicação no SQL Server, criado na subida do compose
+├── web/                front Angular: login, lista, detalhe com histórico e novo pedido
+├── Directory.Build.props  auditoria de pacotes vulneráveis em todos os projetos
 └── global.json         fixa o SDK do .NET 10
 ```
 
 **Quem conhece quem.** O Domain não depende de ninguém. A Application depende do Domain e dos eventos de integração. A Infra.Data depende só do Domain. A Api é a única que enxerga todas as camadas, e por isso é ela quem monta o grafo de dependências.
 
-As pastas dos outros dois serviços (medição e faturamento; risco) e a `web/` entram nas próximas etapas.
+As pastas dos outros dois serviços (medição e faturamento; risco) entram nas próximas etapas.
 
 </details>
 
@@ -211,17 +226,19 @@ dotnet test onboarding/test/LivreWatt.Onboarding.Tests
 # todos os testes, incluindo os de integração (precisam do Docker rodando)
 dotnet test onboarding
 
-# subir RabbitMQ, SQL Server, MongoDB e Keycloak (http://localhost:8080)
+# subir tudo: infraestrutura, Keycloak, Onboarding e gateway com o front
 cp .env.example .env        # no cmd do Windows: copy .env.example .env
-docker compose up -d
+docker compose up -d --build
 ```
+
+Abra `http://localhost:5000` e entre com um dos usuários de [`identity/keycloak/README.md`](identity/keycloak/README.md). O banco é criado na primeira subida. Para depurar um serviço na IDE, suba só a infraestrutura (`docker compose up -d rabbitmq sqlserver-init keycloak`) e siga as seções abaixo: as portas são as mesmas, então o serviço do compose e o `dotnet run` não rodam juntos.
 
 ### Rodar o Onboarding
 
 As credenciais ficam fora do Git, em [user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets). Troque os valores entre `< >` pelos seus.
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Sql" "<connection string do SQL Server>" --project onboarding/src/LivreWatt.Onboarding.Api
+dotnet user-secrets set "ConnectionStrings:Sql" "Server=localhost,1433;Database=LivreWattOnboarding;User Id=livrewatt_app;Password=<SQL_APP_PASSWORD do .env>;TrustServerCertificate=True" --project onboarding/src/LivreWatt.Onboarding.Api
 dotnet user-secrets set "RabbitMq:ConnectionString" "amqp://dev:<RABBITMQ_PASSWORD do .env>@localhost:5672" --project onboarding/src/LivreWatt.Onboarding.Api
 ```
 
@@ -232,7 +249,32 @@ dotnet tool install --global dotnet-ef
 dotnet ef database update -p onboarding/src/LivreWatt.Onboarding.Infra.Data -s onboarding/src/LivreWatt.Onboarding.Api
 ```
 
-Todos os endpoints exigem um access token do Keycloak (`Authorization: Bearer <token>`), com o perfil certo; sem token a resposta é 401, e com perfil insuficiente, 403. O único público é o `/health`. O login pelo navegador chega com o gateway como BFF; até lá, os exemplos abaixo mostram a forma das chamadas, e o comportamento é provado pelos testes de integração.
+### Login e chamadas pelo gateway
+
+O gateway é o BFF: faz o login com o Keycloak, guarda os tokens no servidor e entrega ao navegador só um cookie `HttpOnly`. Ele precisa do segredo do cliente, o mesmo `KEYCLOAK_GATEWAY_CLIENT_SECRET` do `.env`:
+
+```bash
+dotnet user-secrets set "Oidc:ClientSecret" "<KEYCLOAK_GATEWAY_CLIENT_SECRET do .env>" --project api-gateway/src/LivreWatt.ApiGateway
+```
+
+Com o gateway no `dotnet run`, o Keycloak (no Docker) avisa os logouts em outro endereço. Ponha no `.env` a linha `KEYCLOAK_GATEWAY_BACKCHANNEL_LOGOUT_URL=http://host.docker.internal:5000/bff/backchannel-logout` antes de subir o Keycloak.
+
+Suba o Keycloak, a API e o gateway, cada um em um terminal:
+
+```bash
+docker compose up -d rabbitmq sqlserver-init keycloak
+dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
+dotnet run --project api-gateway/src/LivreWatt.ApiGateway
+```
+
+| Rota do gateway | Para quê |
+|---|---|
+| `GET /bff/login?returnUrl=/...` | inicia o login (Authorization Code com PKCE e PAR) e volta para o caminho informado, só se for do próprio site |
+| `GET /bff/user` | quem está logado: nome, perfis e o endereço de logout; `401` sem sessão |
+| `GET /bff/logout?sid=...` | encerra a sessão no gateway e no Keycloak; o `sid` da sessão impede logout forçado por outro site |
+| `/api/onboarding/**` | encaminhado ao Onboarding com o access token do usuário, renovado quando vence |
+
+Chamadas de script (`/api/**` e `/bff/user`) precisam do cabeçalho `X-CSRF: 1`; sem ele a resposta é `400`. Sem sessão a resposta é `401`, nunca um redirecionamento. Cada serviço valida o token de novo e aplica o perfil:
 
 | Perfil | Pode |
 |---|---|
@@ -240,47 +282,24 @@ Todos os endpoints exigem um access token do Keycloak (`Authorization: Bearer <t
 | `operador` | tudo do leitura, mais solicitar, validar, registrar CCV, ativar e registrar acordo comercial |
 | `gestor` | tudo do operador, mais rejeitar e cancelar |
 
-Suba a API e o gateway, cada um em um terminal, e faça um pedido de migração pelo gateway (porta 5000):
+Os usuários de teste estão em [`identity/keycloak/README.md`](identity/keycloak/README.md). Um passo fora de ordem responde `400`, um id que não existe responde `404`, e uma alteração que perdeu a corrida para outra, `409`.
+
+### Front
+
+Com o Keycloak, a API e o gateway no ar, há dois jeitos de abrir a tela:
 
 ```bash
-dotnet run --project onboarding/src/LivreWatt.Onboarding.Api
-dotnet run --project api-gateway/src/LivreWatt.ApiGateway
+# desenvolvimento: recarrega ao salvar, em http://localhost:4200
+npm --prefix web ci
+npm --prefix web start
 
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations \
-  -H "Content-Type: application/json" \
-  -d '{"consumerUnitCode":"UC-001","migrationDate":"2027-06-30"}'
-
-# registrar o acordo comercial da unidade (volume em MW médio, preço em R$/MWh)
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/commercial-agreements \
-  -H "Content-Type: application/json" \
-  -d '{"consumerUnitCode":"UC-001","startDate":"2027-07-01","endDate":"2028-06-30","contractedAverageMw":1.5,"pricePerMwh":250}'
+# como em produção: o gateway serve o build em http://localhost:5000
+npm --prefix web run build
+rm -rf api-gateway/src/LivreWatt.ApiGateway/wwwroot
+cp -r web/dist/web/browser api-gateway/src/LivreWatt.ApiGateway/wwwroot
 ```
 
-A resposta é `201 Created` com o id do pedido. Com menos de 90 dias de antecedência, ou com uma unidade que já tem pedido em aberto, a resposta é `400` com o motivo. No log da API aparece o recebimento do evento, e repetir a mesma mensagem não gera novo processamento.
-
-Troque `<ID>` pelo id devolvido para fazer o pedido avançar. Cada passo responde `204`, e um passo fora de ordem responde `400`:
-
-```bash
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/validate
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/sign-contract
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/activate
-```
-
-Para ver o estado atual e o histórico completo:
-
-```bash
-curl -i -H "Authorization: Bearer <TOKEN>" http://localhost:5000/onboarding/migrations/<ID>
-```
-
-Rejeitar e cancelar exigem o motivo (`/reject` ou `/cancel`):
-
-```bash
-curl -i -H "Authorization: Bearer <TOKEN>" -X POST http://localhost:5000/onboarding/migrations/<ID>/cancel \
-  -H "Content-Type: application/json" \
-  -d '{"reason":"Cliente desistiu"}'
-```
-
-Um id que não existe responde `404`, e uma alteração que perdeu a corrida para outra, `409`.
+Copie o build antes do `dotnet run` do gateway. O `wwwroot` fica fora do Git: é saída de build. Testes e E2E do front estão em [`web/README.md`](web/README.md).
 
 ## 🗺 Roadmap
 
@@ -296,4 +315,4 @@ Cada etapa fecha com os testes passando e o CI verde.
 | 5 | Medição e faturamento, com a diferença valorada ao PLD | ⏳ |
 | 6 | Risco: painel prudencial com parâmetros por ano | ⏳ |
 | 7 | Nível sênior: corrida no registro de acordo, ADRs, rastreamento pelo RabbitMQ, autorização por perfil e testes de falha | ⏳ |
-| 8 | Tela web em Angular | ⏳ |
+| 8 | Tela web em Angular | ✅ pedidos de migração; as telas novas acompanham cada etapa |

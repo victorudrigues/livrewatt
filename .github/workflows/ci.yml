@@ -16,9 +16,65 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      # O Directory.Build.props transforma vulnerabilidade moderada ou pior em erro de build.
       - name: Compila e testa cada solucao
         run: |
           for s in */*.slnx; do
             dotnet build "$s" -c Release
             dotnet test "$s" -c Release --no-build
           done
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # Só as dependências que vão para o navegador; as de build ficam fora do pacote final.
+      - name: Vulnerabilidades nas dependencias do front
+        run: npm audit --omit=dev
+      - run: npm run build
+      - run: npm test -- --watch=false
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Histórico inteiro: um segredo apagado num commit posterior continua no repositório.
+      - name: Procura segredos (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact -v /repo
+
+  system:
+    runs-on: ubuntu-latest
+    needs: [build, web]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sobe o sistema inteiro
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+      # O Onboarding só responde depois de aplicar as migrations e conectar no RabbitMQ.
+      - name: Servicos respondem
+        run: |
+          for i in $(seq 1 30); do curl -fs http://localhost:5101/health && break; sleep 2; done
+          curl -fs http://localhost:5101/health
+          curl -fs http://localhost:5000/health
+          curl -fs http://localhost:5000/ | grep -q "<app-root>"
+      # O gateway busca a descoberta pelo nome interno, mas manda o navegador para o endereço público.
+      - name: Login comeca no Keycloak publico
+        run: |
+          location=$(curl -s -o /dev/null -w "%{redirect_url}" http://localhost:5000/bff/login)
+          echo "$location"
+          [[ "$location" == http://localhost:8080/realms/livrewatt/* ]]
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --no-color

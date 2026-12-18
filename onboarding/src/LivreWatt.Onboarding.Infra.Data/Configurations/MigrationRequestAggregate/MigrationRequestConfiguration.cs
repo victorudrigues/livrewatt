@@ -1,4 +1,5 @@
 using LivreWatt.Onboarding.Domain.Aggregates.MigrationRequestAggregate;
+using LivreWatt.Onboarding.Domain.ConsumerUnits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +13,7 @@ public sealed class MigrationRequestConfiguration : IEntityTypeConfiguration<Mig
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
-        builder.Property(x => x.ConsumerUnitCode).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ConsumerUnitCode).HasMaxLength(ConsumerUnitCodeRule.MaxLength).IsRequired();
 
         // O estado é uma classe de enumeração: no banco vai só o Id (int), e ao ler o EF chama
         // FromId para devolver o objeto. Compacto para indexar e comparar, e o texto para exibir

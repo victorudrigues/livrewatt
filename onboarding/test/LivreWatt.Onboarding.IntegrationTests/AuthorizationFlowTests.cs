@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using LivreWatt.BuildingBlocks.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
 namespace LivreWatt.Onboarding.IntegrationTests;
@@ -44,6 +48,40 @@ public sealed class AuthorizationFlowTests(OnboardingApiFixture api)
 
         return await client.SendAsync(request);
     }
+
+    // A política de fallback só exige login: um endpoint novo sem política explícita deixaria
+    // o perfil leitura escrever. Estes dois testes falham antes que isso chegue ao main.
+    [Fact]
+    public void Todo_endpoint_declara_uma_politica_ou_e_publico_de_proposito()
+    {
+        var withoutPolicy = MappedEndpoints()
+            .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            .Where(e => !e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => !string.IsNullOrEmpty(a.Policy)))
+            .Select(e => e.DisplayName);
+
+        Assert.Empty(withoutPolicy);
+    }
+
+    [Fact]
+    public void A_matriz_cobre_todos_os_endpoints_protegidos()
+    {
+        var mapped = MappedEndpoints()
+            .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            .SelectMany(e => e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods
+                .Select(m => $"{m} {Normalize(e.RoutePattern.RawText!)}") ?? [])
+            .Order();
+
+        var inMatrix = Endpoints.Select(row => $"{row[0]} {Normalize((string)row[1])}").Order();
+
+        Assert.Equal(mapped, inMatrix);
+    }
+
+    private IEnumerable<RouteEndpoint> MappedEndpoints()
+        => api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
+
+    // "/migrations/{id:guid}/cancel" e "/migrations/<guid>/cancel" viram a mesma chave.
+    private static string Normalize(string path)
+        => Regex.Replace(Regex.Replace(path.Trim('/'), @"\{[^}]+\}", "{}"), @"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", "{}");
 
     [Theory]
     [MemberData(nameof(Endpoints))]

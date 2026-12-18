@@ -1,3 +1,4 @@
+using LivreWatt.Onboarding.Application.Abstractions;
 using LivreWatt.BuildingBlocks.Messaging;
 using LivreWatt.Onboarding.Infra.Data.Context;
 using LivreWatt.Onboarding.IntegrationEvents;
@@ -24,6 +25,8 @@ public static class BuilderExtensions
     public static IServiceCollection AddProviders(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, CurrentUser>();
 
         return services;
     }
