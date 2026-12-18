@@ -18,7 +18,7 @@ COPY building-blocks/src/LivreWatt.BuildingBlocks.Security/ building-blocks/src/
 COPY api-gateway/src/LivreWatt.ApiGateway/ api-gateway/src/LivreWatt.ApiGateway/
 RUN dotnet publish api-gateway/src/LivreWatt.ApiGateway/LivreWatt.ApiGateway.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app ./
 COPY --from=web /web/dist/web/browser ./wwwroot
