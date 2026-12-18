@@ -8,7 +8,7 @@ RUN npm ci --ignore-scripts
 COPY web/ ./
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 # Só os .csproj antes do restore: a camada de pacotes é reaproveitada enquanto eles não mudarem.
 COPY building-blocks/src/LivreWatt.BuildingBlocks.Security/*.csproj building-blocks/src/LivreWatt.BuildingBlocks.Security/
