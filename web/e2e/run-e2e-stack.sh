@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # E2E contra o sistema de verdade: Keycloak + gateway servindo o build + Onboarding.
 # Uso: E2E_PASSWORD=<senha dos usuários de dev> bash e2e/run-e2e-stack.sh
-# A senha vem do ambiente (a mesma do .env do Keycloak); nada de senha no repositório.
+# A senha vem do ambiente (a mesma do .env do Keycloak); nada de senha no repositório. O código
+# TOTP sai de e2e/totp.mjs, que lê E2E_OTP_SECRET ou o KEYCLOAK_DEV_OTP_SECRET do .env da raiz.
 cd "$(dirname "$0")/.." || exit 1
 source e2e/ab.sh
 BASE=${BASE:-http://localhost:5000}
@@ -13,12 +14,25 @@ ok() { if eval "$2"; then echo "PASS $1"; PASS=$((PASS+1)); else echo "FAIL $1";
 text() { ab get text "main"; }
 trap 'ab close >/dev/null' EXIT
 mkdir -p "$SHOTS"
+node e2e/totp.mjs >/dev/null || exit 1
 
+# O Keycloak recusa o mesmo código duas vezes para o mesmo usuário (otpPolicyCodeReusable=false),
+# então um segundo login do mesmo usuário espera o próximo intervalo de 30 s.
+declare -A LAST_STEP
+otp() {
+  local step code
+  read -r step code < <(node e2e/totp.mjs)
+  while [ "${LAST_STEP[$1]}" = "$step" ]; do sleep 2; read -r step code < <(node e2e/totp.mjs); done
+  LAST_STEP[$1]=$step
+  echo "$code"
+}
 login() {
   ab open "$BASE/" >/dev/null; sleep 2
   clickn 'button "Entrar"'; sleep 3
   filln 'textbox "Usuário ou e-mail"' "$1"
   filln 'textbox "Senha"' "$E2E_PASSWORD"
+  clickn 'button "Entrar"'; sleep 3
+  filln 'textbox "Código de uso único"' "$(otp "$1")"
   clickn 'button "Entrar"'; sleep 4
 }
 logout() { clickn 'button "Sair"'; sleep 4; }
@@ -42,6 +56,17 @@ ab screenshot "$SHOTS/01-login-keycloak.png" >/dev/null
 ok "a página de acesso usa o tema do LivreWatt em português" 'ab get text body | grep -q "Entre com a sua conta da empresa"'
 filln 'textbox "Usuário ou e-mail"' "gestor"; filln 'textbox "Senha"' "senha-errada"; clickn 'button "Entrar"'; sleep 3
 ok "senha errada mostra o erro em português e continua no Keycloak" 'ab get text body | grep -q "Usuário ou senha incorretos" && ab get url | grep -q "localhost:8080"'
+filln 'textbox "Senha"' "$E2E_PASSWORD"; clickn 'button "Entrar"'; sleep 3
+ok "senha certa não basta: o Keycloak pede o código TOTP" '[ -n "$(ref "textbox \"Código de uso único\"")" ] && ab get url | grep -q "localhost:8080"'
+filln 'textbox "Código de uso único"' "000000"; clickn 'button "Entrar"'; sleep 3
+ok "código errado é recusado e não abre sessão" 'ab get text body | grep -q "Código autenticador inválido" && ab get url | grep -q "localhost:8080"'
+CODE=$(otp gestor); filln 'textbox "Código de uso único"' "$CODE"; clickn 'button "Entrar"'; sleep 4
+ok "senha e código certos abrem a sessão" 'ab get url | grep -q "^$BASE/"'
+ab close >/dev/null 2>&1
+ab open "$BASE/" >/dev/null; sleep 2; clickn 'button "Entrar"'; sleep 3
+filln 'textbox "Usuário ou e-mail"' "gestor"; filln 'textbox "Senha"' "$E2E_PASSWORD"; clickn 'button "Entrar"'; sleep 3
+filln 'textbox "Código de uso único"' "$CODE"; clickn 'button "Entrar"'; sleep 3
+ok "o mesmo código não serve para um segundo login" 'ab get text body | grep -q "Código autenticador inválido"'
 
 ab close >/dev/null 2>&1; ab open "$BASE/" >/dev/null; sleep 2
 ok "o condutor fica na altura do botão Entrar, mesmo sob a CSP" '[ "$(ab eval "(() => { const b = document.querySelector(\".entry-enter\").getBoundingClientRect(); const w = document.querySelector(\".entry-wire\").getBoundingClientRect(); return Math.abs((b.top + b.height / 2) - w.top) < 4; })()")" = "true" ]'
