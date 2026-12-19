@@ -56,6 +56,8 @@ services:
       KC_HEALTH_ENABLED: "true"
       LIVREWATT_GATEWAY_CLIENT_SECRET: ${KEYCLOAK_GATEWAY_CLIENT_SECRET:?defina KEYCLOAK_GATEWAY_CLIENT_SECRET no .env}
       LIVREWATT_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?defina KEYCLOAK_DEV_USER_PASSWORD no .env}
+      # Semente TOTP dos usuários de teste: o login exige senha e código (ADR 0006).
+      LIVREWATT_DEV_OTP_SECRET: ${KEYCLOAK_DEV_OTP_SECRET:?defina KEYCLOAK_DEV_OTP_SECRET no .env}
       # Para onde o Keycloak avisa que uma sessão terminou (back-channel logout). Com o gateway no
       # dotnet run, fora do compose, use http://host.docker.internal:5000/bff/backchannel-logout.
       LIVREWATT_GATEWAY_BACKCHANNEL_LOGOUT_URL: ${KEYCLOAK_GATEWAY_BACKCHANNEL_LOGOUT_URL:-http://gateway:8080/bff/backchannel-logout}
