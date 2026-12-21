@@ -14,7 +14,10 @@ namespace LivreWatt.ApiGateway.Bff;
 // O navegador recebe só um cookie HttpOnly: nenhum token fica ao alcance de JavaScript.
 public static class BffAuthenticationExtensions
 {
-    public const string CookieName = "__Host-livrewatt";
+    // __Host-Http- (draft-ietf-httpbis-layered-cookies; RFC 10017 recomenda): além das regras do
+    // __Host-, o navegador exige HttpOnly e recusa o cookie gravado por script. Navegador sem
+    // suporte ao prefixo novo ainda aplica o __Host-.
+    public const string CookieName = "__Host-Http-livrewatt";
 
     public static IServiceCollection AddBffAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
@@ -36,7 +39,8 @@ public static class BffAuthenticationExtensions
             })
             .AddCookie(options =>
             {
-                // __Host- obriga Secure, Path=/ e proíbe Domain: o cookie não vaza para subdomínios.
+                // O prefixo obriga Secure, HttpOnly e Path=/ e proíbe Domain: o cookie não vaza para
+                // subdomínios nem pode ser plantado por JavaScript.
                 options.Cookie.Name = CookieName;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
