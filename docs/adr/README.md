@@ -14,3 +14,4 @@ descartadas e as consequências. Uma decisão substituída não é apagada: ganh
 | [0006](0006-endurecimento-e-prontidao-para-producao.md) | Endurecimento do ambiente local e o que falta para produção | Aceita |
 | [0007](0007-encerramento-da-sessao-pelo-keycloak.md) | Sessão encerrada no Keycloak cai no gateway (back-channel logout) | Aceita |
 | [0008](0008-segundo-fator-obrigatorio-no-login.md) | Segundo fator obrigatório no login e troca de senha que encerra as outras sessões | Aceita |
+| [0009](0009-bloqueio-de-conta-calibrado-para-o-mfa.md) | Bloqueio de conta calibrado para o MFA e login só pelo nome de usuário | Aceita |

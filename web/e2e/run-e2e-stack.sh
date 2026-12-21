@@ -17,22 +17,23 @@ mkdir -p "$SHOTS"
 node e2e/totp.mjs >/dev/null || exit 1
 
 # O Keycloak recusa o mesmo código duas vezes para o mesmo usuário (otpPolicyCodeReusable=false),
-# então um segundo login do mesmo usuário espera o próximo intervalo de 30 s.
+# então um segundo login do mesmo usuário espera o próximo intervalo de 30 s. O código sai em
+# OTP_CODE, e não pelo stdout: dentro de $(...) a função rodaria num subshell e LAST_STEP se perderia.
 declare -A LAST_STEP
 otp() {
   local step code
   read -r step code < <(node e2e/totp.mjs)
   while [ "${LAST_STEP[$1]}" = "$step" ]; do sleep 2; read -r step code < <(node e2e/totp.mjs); done
   LAST_STEP[$1]=$step
-  echo "$code"
+  OTP_CODE=$code
 }
 login() {
   ab open "$BASE/" >/dev/null; sleep 2
   clickn 'button "Entrar"'; sleep 3
-  filln 'textbox "Usuário ou e-mail"' "$1"
+  filln 'textbox "Usuário"' "$1"
   filln 'textbox "Senha"' "$E2E_PASSWORD"
   clickn 'button "Entrar"'; sleep 3
-  filln 'textbox "Código de uso único"' "$(otp "$1")"
+  otp "$1"; filln 'textbox "Código de uso único"' "$OTP_CODE"
   clickn 'button "Entrar"'; sleep 4
 }
 logout() { clickn 'button "Sair"'; sleep 4; }
@@ -54,17 +55,20 @@ ok "Entrar leva à página de login do Keycloak" 'ab get url | grep -q "localhos
 ok "a URL de login não carrega segredo nem token" '! ab get url | grep -E -q "client_secret|access_token|id_token"'
 ab screenshot "$SHOTS/01-login-keycloak.png" >/dev/null
 ok "a página de acesso usa o tema do LivreWatt em português" 'ab get text body | grep -q "Entre com a sua conta da empresa"'
-filln 'textbox "Usuário ou e-mail"' "gestor"; filln 'textbox "Senha"' "senha-errada"; clickn 'button "Entrar"'; sleep 3
+ok "o campo pede só o nome de usuário" '[ -n "$(ref "textbox \"Usuário\"")" ] && ! ab snapshot -i | grep -q "Usuário ou e-mail"'
+filln 'textbox "Usuário"' "gestor@livrewatt.example"; filln 'textbox "Senha"' "$E2E_PASSWORD"; clickn 'button "Entrar"'; sleep 3
+ok "e-mail com a senha certa não serve para entrar" 'ab get text body | grep -q "Usuário ou senha incorretos" && [ -z "$(ref "textbox \"Código de uso único\"")" ]'
+filln 'textbox "Usuário"' "gestor"; filln 'textbox "Senha"' "senha-errada"; clickn 'button "Entrar"'; sleep 3
 ok "senha errada mostra o erro em português e continua no Keycloak" 'ab get text body | grep -q "Usuário ou senha incorretos" && ab get url | grep -q "localhost:8080"'
 filln 'textbox "Senha"' "$E2E_PASSWORD"; clickn 'button "Entrar"'; sleep 3
 ok "senha certa não basta: o Keycloak pede o código TOTP" '[ -n "$(ref "textbox \"Código de uso único\"")" ] && ab get url | grep -q "localhost:8080"'
 filln 'textbox "Código de uso único"' "000000"; clickn 'button "Entrar"'; sleep 3
 ok "código errado é recusado e não abre sessão" 'ab get text body | grep -q "Código autenticador inválido" && ab get url | grep -q "localhost:8080"'
-CODE=$(otp gestor); filln 'textbox "Código de uso único"' "$CODE"; clickn 'button "Entrar"'; sleep 4
+otp gestor; CODE=$OTP_CODE; filln 'textbox "Código de uso único"' "$CODE"; clickn 'button "Entrar"'; sleep 4
 ok "senha e código certos abrem a sessão" 'ab get url | grep -q "^$BASE/"'
 ab close >/dev/null 2>&1
 ab open "$BASE/" >/dev/null; sleep 2; clickn 'button "Entrar"'; sleep 3
-filln 'textbox "Usuário ou e-mail"' "gestor"; filln 'textbox "Senha"' "$E2E_PASSWORD"; clickn 'button "Entrar"'; sleep 3
+filln 'textbox "Usuário"' "gestor"; filln 'textbox "Senha"' "$E2E_PASSWORD"; clickn 'button "Entrar"'; sleep 3
 filln 'textbox "Código de uso único"' "$CODE"; clickn 'button "Entrar"'; sleep 3
 ok "o mesmo código não serve para um segundo login" 'ab get text body | grep -q "Código autenticador inválido"'
 

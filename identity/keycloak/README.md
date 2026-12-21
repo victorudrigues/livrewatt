@@ -87,7 +87,8 @@ Não há `email` no token (minimização de dados) nem perfis do sistema como `o
 | *Audience mapper* `livrewatt-api` | o Keycloak não coloca o `aud` da API por padrão; sem ele o serviço rejeita com 401 |
 | Escopos padrão mínimos (`acr`, `profile`, `roles`, `basic`) | sem `email` e sem `web-origins` (não há CORS entre navegador e Keycloak num BFF) |
 | Access token de 5 min e refresh token com rotação (`revokeRefreshToken`) | reduz o valor de um token roubado; reusar um refresh token derruba a cadeia |
-| Bloqueio por força bruta (5 falhas) | desacelera adivinhação de senha; falhas no código TOTP também contam |
+| Bloqueio temporário por força bruta (10 falhas, espera de 60 s que cresce até 15 min) | desacelera adivinhação de senha e de código TOTP; temporário e com limite mais alto para que errar de propósito não trave a conta de alguém por muito tempo (ADR 0009) |
+| Login só pelo nome de usuário (`loginWithEmailAllowed=false`) | e-mails corporativos são fáceis de adivinhar; quem quer travar uma conta precisa saber o nome de usuário |
 | Fluxo de login `livrewatt browser`: senha **e** TOTP, os dois `REQUIRED` | senha vazada não basta para entrar; no fluxo padrão o OTP é condicional e quem não tem autenticador entraria só com a senha (ADR 0008) |
 | TOTP de 6 dígitos, 30 s, HMAC-SHA1, sem reaproveitar código | compatível com os aplicativos autenticadores comuns; um código capturado não serve para um segundo login |
 | "Sair dos outros dispositivos" já marcado (`themes/livrewatt/login/password-commons.ftl`) | trocar a senha ou cadastrar o autenticador encerra as outras sessões, e o back-channel logout as derruba no gateway |
