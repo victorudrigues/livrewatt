@@ -27,18 +27,24 @@ public sealed class SessionRevocations(IDistributedCache cache, TimeProvider clo
             await cache.SetStringAsync(Prefix + "sub:" + sub, now, entry, ct);
     }
 
+    // Corte por tempo (o not-before do Keycloak): cai só o cookie emitido até o encerramento. O sid
+    // sozinho não basta, porque o Keycloak 26 reaproveita o id num login novo do mesmo navegador
+    // (observado no 26.7.5), e a sessão nova ficaria barrada durante toda a retenção.
     public async Task<bool> IsRevokedAsync(ClaimsPrincipal user, DateTimeOffset? issuedUtc, CancellationToken ct)
     {
         var sid = user.FindFirstValue("sid");
-        if (!string.IsNullOrEmpty(sid) && await cache.GetStringAsync(Prefix + "sid:" + sid, ct) is not null)
+        if (!string.IsNullOrEmpty(sid) && await cache.GetStringAsync(Prefix + "sid:" + sid, ct) is { } sidRevokedAt
+            && IssuedUpTo(issuedUtc, sidRevokedAt))
             return true;
 
         var sub = user.FindFirstValue("sub");
-        if (string.IsNullOrEmpty(sub) || await cache.GetStringAsync(Prefix + "sub:" + sub, ct) is not { } revokedAt)
-            return false;
-
-        // Sem data de emissão não dá para provar que a sessão é posterior ao encerramento.
-        return issuedUtc is null
-            || issuedUtc.Value.ToUnixTimeSeconds() <= long.Parse(revokedAt, CultureInfo.InvariantCulture);
+        return !string.IsNullOrEmpty(sub)
+            && await cache.GetStringAsync(Prefix + "sub:" + sub, ct) is { } subRevokedAt
+            && IssuedUpTo(issuedUtc, subRevokedAt);
     }
+
+    // Sem data de emissão não dá para provar que a sessão é posterior ao encerramento.
+    private static bool IssuedUpTo(DateTimeOffset? issuedUtc, string revokedAt)
+        => issuedUtc is null
+            || issuedUtc.Value.ToUnixTimeSeconds() <= long.Parse(revokedAt, CultureInfo.InvariantCulture);
 }
