@@ -15,7 +15,11 @@ navegador para aplicações sensíveis e descreve o BFF como o padrão para esse
 
 - O gateway (YARP) é o cliente OIDC confidencial: faz o login com Authorization Code, PKCE e
   PAR, guarda access, refresh e ID token na sessão e entrega ao navegador um cookie
-  `__Host-livrewatt` (`HttpOnly`, `Secure`, `SameSite=Lax`).
+  `__Host-Http-livrewatt` (`HttpOnly`, `Secure`, `SameSite=Lax`). O prefixo `__Host-Http-`,
+  recomendado pela RFC 10017, faz o navegador exigir `Secure`, `HttpOnly` e `Path=/`, proibir
+  `Domain` e recusar o cookie gravado por script. Navegador sem suporte ao prefixo aplica as
+  regras do `__Host-`. (Até 21/12/2026 o nome era `__Host-livrewatt`; a troca encerrou uma vez
+  as sessões abertas.)
 - `/api/**` é encaminhado com o access token do usuário, renovado pela
   `Duende.AccessTokenManagement` (Apache 2.0). Se a renovação falha, a sessão local cai e a
   resposta é `401`. O cookie do navegador não é repassado ao serviço.
