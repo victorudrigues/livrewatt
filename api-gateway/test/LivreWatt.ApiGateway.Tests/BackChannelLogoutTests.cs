@@ -68,6 +68,20 @@ public sealed class BackChannelLogoutTests(GatewayFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task Login_novo_com_o_mesmo_sid_depois_do_encerramento_continua_valendo()
+    {
+        // O Keycloak 26 pode devolver o mesmo sid ao login seguinte no mesmo navegador.
+        var sid = Guid.NewGuid().ToString();
+        var antiga = TestSession.Cookie(factory, sub: "usuario-b", sid: sid, issuedUtc: DateTimeOffset.UtcNow.AddMinutes(-5));
+        Assert.Equal(HttpStatusCode.OK, (await PostLogout(LogoutToken(sid: sid, sub: "usuario-b"))).StatusCode);
+
+        var nova = TestSession.Cookie(factory, sub: "usuario-b", sid: sid, issuedUtc: DateTimeOffset.UtcNow.AddSeconds(2));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await CallUser(antiga));
+        Assert.Equal(HttpStatusCode.OK, await CallUser(nova));
+    }
+
+    [Fact]
     public async Task Logout_so_com_sub_derruba_as_sessoes_abertas_do_usuario()
     {
         var sub = Guid.NewGuid().ToString();

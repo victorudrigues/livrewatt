@@ -21,8 +21,9 @@ seguia dizendo ao front que o usuário estava logado.
   `http://schemas.openid.net/event/backchannel-logout`, `sid` ou `sub` presente e nenhum
   `nonce`. Token inválido recebe 400 e não derruba ninguém. A resposta vai com
   `Cache-Control: no-store`.
-- O `sid` vai para uma lista de sessões encerradas, guardada pelo tempo máximo de uma sessão
-  no Keycloak (10 horas). Só com `sub`, caem as sessões do usuário emitidas até aquele momento.
+- O `sid` vai para uma lista de sessões encerradas, com a hora do encerramento, guardada pelo
+  tempo máximo de uma sessão no Keycloak (10 horas). Só com `sub`, a chave é o usuário. Nos dois
+  casos cai só o cookie emitido até a hora anotada (o mesmo corte do not-before do Keycloak).
 - A cada requisição, o cookie é conferido contra essa lista (`OnValidatePrincipal`). Sessão
   encerrada: o principal é rejeitado e o cookie é apagado.
 - O endereço vem do ambiente (`LIVREWATT_GATEWAY_BACKCHANNEL_LOGOUT_URL`). No compose o padrão
@@ -52,3 +53,11 @@ seguia dizendo ao front que o usuário estava logado.
   do `reset-password` pela API de admin, a sessão do usuário continuou ativa e o gateway seguiu
   respondendo 200. Para derrubar o acesso, o administrador usa "Sign out" nas sessões do
   usuário, e aí o aviso chega ao gateway.
+- **Correção (2026-12-21).** A primeira versão barrava qualquer cookie com um `sid` da lista. O
+  Keycloak 26.7.5 reaproveitou o mesmo `sid` num login novo no mesmo navegador, depois de o
+  administrador encerrar a sessão (visto no E2E: o id antigo voltou na sessão nova). A pessoa
+  digitava senha e código, e o gateway a devolvia à entrada por até 10 horas. O corte por hora de
+  emissão vale agora também para o `sid`. Um login novo no mesmo segundo do encerramento ainda
+  cairia, o que na prática não acontece, porque o login exige senha e código.
+- Se o gateway passar a guardar sessões no servidor (alternativa descartada acima), o logout
+  apaga o registro e o problema do `sid` repetido deixa de existir. Vale rever junto com o Redis.
