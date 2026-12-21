@@ -2,6 +2,9 @@
 # pacotes, gitleaks e o sistema subindo em containers) antes de alguém decidir o merge.
 # Agrupar minor e patch por ecossistema mantém o volume de PRs administrável; major vem
 # sozinho porque costuma pedir mudança de código.
+# O projeto acompanha as versões LTS do .NET e do Node. Major de plataforma (SDK, imagens,
+# pacotes que seguem a versão do runtime) é migração planejada, não PR automático: trocar só a
+# imagem para .NET 11 deixa um app net10.0 sem runtime.
 version: 2
 
 updates:
@@ -17,6 +20,16 @@ updates:
     groups:
       nuget-minor-e-patch:
         update-types: [minor, patch]
+    ignore:
+      # Pacotes que acompanham a versão do runtime sobem junto com o TargetFramework.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
 
   # Versão do SDK fixada no global.json.
   - package-ecosystem: dotnet-sdk
@@ -24,6 +37,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /web
@@ -36,6 +52,10 @@ updates:
         patterns: ["@angular/*", "@angular-devkit/*", "@schematics/angular"]
       npm-minor-e-patch:
         update-types: [minor, patch]
+    ignore:
+      # A versão do TypeScript é a que o Angular suporta; sobe junto com o ng update.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # Imagens base das Dockerfiles do gateway e do Onboarding.
   - package-ecosystem: docker
@@ -45,8 +65,15 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
-  # Imagens da infraestrutura no compose (RabbitMQ, SQL Server, MongoDB, Keycloak).
+  # Imagens da infraestrutura no compose (RabbitMQ, SQL Server, Keycloak).
   - package-ecosystem: docker-compose
     directory: /
     schedule:
